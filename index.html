@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ServeHub — Community Service Discovery & Hour Tracker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --navy: #0f172a;
+      --slate: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+      --blue-soft: #eff6ff;
+      --blue-text: #1d4ed8;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-pill: 9999px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: #0f172a;
+      color: var(--navy);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+    }
+    .top-header {
+      background: var(--surface);
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--emerald); color: #ffffff;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-text { min-width: 0; }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--navy); line-height: 1.15; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .state-select-wrap { position: relative; display: flex; align-items: center; }
+    .state-select {
+      appearance: none; -webkit-appearance: none;
+      background: var(--emerald-soft); color: var(--emerald-dark);
+      border: 1px solid var(--emerald-border); border-radius: var(--radius-pill);
+      padding: 6px 26px 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; outline: none;
+    }
+    .state-caret { position: absolute; right: 9px; pointer-events: none; color: var(--emerald-dark); }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--slate);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:active { background: var(--border); }
+    .filter-panel { background: var(--surface); padding: 10px 16px 12px; border-bottom: 1px solid var(--border); }
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .search-box { flex: 1; position: relative; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 11px; color: var(--muted); pointer-events: none; }
+    .search-input {
+      width: 100%; height: 38px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      padding: 0 12px 0 34px; font-size: 13px; color: var(--navy); outline: none;
+    }
+    .search-input:focus { border-color: var(--emerald); background: #ffffff; }
+    .add-place-btn {
+      height: 38px; padding: 0 12px; border-radius: 11px; border: none;
+      background: var(--emerald); color: #ffffff; font-size: 12.5px; font-weight: 700;
+      display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;
+    }
+    .pill-scroller { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .pill-scroller::-webkit-scrollbar { display: none; }
+    .pill-scroller + .pill-scroller { margin-top: 7px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--slate);
+      border-radius: var(--radius-pill); padding: 5px 11px; font-size: 12px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+    .chip.emerald-active { background: var(--emerald); color: #ffffff; border-color: var(--emerald); }
+    .main-scroll { flex: 1; padding: 14px 16px 92px; overflow-y: auto; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .feed-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .feed-meta span.badge-ok { color: var(--emerald-dark); }
+    .place-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); cursor: pointer; transition: transform 0.12s ease;
+    }
+    .place-card:active { transform: scale(0.992); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .loc-pill { font-size: 11px; font-weight: 700; color: var(--emerald-dark); background: var(--emerald-soft); padding: 3px 9px; border-radius: var(--radius-pill); }
+    .mode-tag { font-size: 11px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+    .mode-tag.gps { color: var(--blue-text); }
+    .place-title { font-size: 15.5px; font-weight: 800; color: var(--navy); line-height: 1.25; margin-bottom: 4px; }
+    .place-desc { font-size: 13px; color: var(--slate); line-height: 1.4; margin-bottom: 9px; }
+    .meta-line { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 5px; line-height: 1.35; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    .age-badge { font-size: 11px; font-weight: 700; background: var(--blue-soft); color: var(--blue-text); padding: 3px 8px; border-radius: 6px; }
+    .note-box {
+      background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber-text);
+      font-size: 11.5px; font-weight: 500; padding: 6px 9px; border-radius: 8px; margin-bottom: 10px; line-height: 1.35;
+    }
+    .card-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--surface-alt); }
+    .btn-primary-sm {
+      background: var(--emerald); color: #ffffff; border: none; border-radius: 9px;
+      padding: 7px 12px; font-size: 12px; font-weight: 700; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    }
+    .btn-secondary-sm {
+      background: var(--surface-alt); color: var(--navy); border: 1px solid var(--border); border-radius: 9px;
+      padding: 6px 10px; font-size: 12px; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .btn-save-sm {
+      margin-left: auto; background: var(--surface-alt); color: var(--slate);
+      border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-save-sm.saved { background: var(--emerald-soft); color: var(--emerald-dark); border-color: var(--emerald-border); }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .section-title { font-size: 15px; font-weight: 800; color: var(--navy); }
+    .live-timer-card {
+      background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+      color: #ffffff; border-radius: var(--radius-lg); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-md);
+    }
+    .timer-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; margin-bottom: 6px; }
+    .timer-place { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .timer-clock { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 6px 0 12px; }
+    .timer-btns { display: flex; gap: 8px; }
+    .btn-white { background: #ffffff; color: var(--emerald-dark); border: none; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; flex: 1; }
+    .btn-glass { background: rgba(255, 255, 255, 0.18); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .saved-plan-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .saved-plan-info { min-width: 0; }
+    .saved-plan-name { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+    .saved-plan-sub { font-size: 11.5px; color: var(--muted); }
+    .saved-plan-card > button, .saved-plan-card > .log-hrs { flex-shrink: 0; white-space: nowrap; }
+    .log-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 13px 14px; margin-bottom: 10px; }
+    .log-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+    .log-org { font-size: 14px; font-weight: 800; color: var(--navy); }
+    .log-hrs { font-size: 13px; font-weight: 800; color: var(--emerald-dark); background: var(--emerald-soft); padding: 2px 8px; border-radius: 7px; white-space: nowrap; }
+    .log-date { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+    .log-notes { font-size: 12.5px; color: var(--slate); margin-bottom: 8px; }
+    .proof-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+    .proof-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--emerald-soft); color: var(--emerald-dark); }
+    .proof-badge.photo { background: var(--blue-soft); color: var(--blue-text); }
+    .proof-badge.contact { background: #f3e8ff; color: #6b21a8; }
+    .profile-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;
+    }
+    .profile-left { display: flex; align-items: center; gap: 11px; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: #ffffff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 8px; text-align: center; }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--emerald-dark); line-height: 1.15; }
+    .stat-lbl { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; }
+    .goal-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1; transition: 0.2s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: 0.2s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--emerald); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .progress-track { width: 100%; height: 10px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0 6px; }
+    .progress-fill { height: 100%; background: var(--emerald); border-radius: 999px; transition: width 0.3s ease; }
+    .milestone-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; background: var(--surface-alt); border-radius: 10px; margin-top: 8px; font-size: 12.5px; font-weight: 600; }
+    .bottom-nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 430px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 0 12px; z-index: 40;
+    }
+    .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; position: relative; }
+    .nav-btn.active { color: var(--emerald-dark); }
+    .nav-badge { position: absolute; top: -2px; right: calc(50% - 18px); background: var(--emerald); color: #ffffff; font-size: 10px; font-weight: 800; min-width: 16px; height: 16px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet { width: 100%; max-width: 430px; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 20px 20px 0 0; padding: 18px 18px 26px; box-shadow: var(--shadow-md); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-title { font-size: 17px; font-weight: 800; color: var(--navy); }
+    .form-group { margin-bottom: 11px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--slate); margin-bottom: 4px; }
+    .form-control { width: 100%; border: 1px solid var(--border); background: var(--surface-alt); border-radius: 10px; padding: 9px 11px; font-size: 13px; color: var(--navy); outline: none; }
+    .form-control:focus { border-color: var(--emerald); background: #ffffff; }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      background: var(--navy); color: #ffffff; padding: 9px 15px; border-radius: var(--radius-pill);
+      font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow-md); z-index: 90; display: none; white-space: nowrap;
+    }
+    .toast.show { display: block; }
+    /* ---- additions used by the app logic ---- */
+    .empty-card { background: var(--surface); border: 1px dashed #cbd5e1; border-radius: var(--radius-md); padding: 16px; text-align: center; font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .empty-card b { color: var(--navy); }
+    .mini-tag { font-size: 10.5px; font-weight: 700; color: #6b21a8; background: #f3e8ff; padding: 2px 7px; border-radius: 6px; }
+    .detail-row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--surface-alt); font-size: 13px; line-height: 1.4; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-key { width: 92px; flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--muted); padding-top: 1px; }
+    .detail-val { color: var(--navy); min-width: 0; overflow-wrap: anywhere; }
+    .detail-val a { color: var(--emerald-dark); font-weight: 700; text-decoration: none; }
+    .btn-block { width: 100%; justify-content: center; padding: 11px; font-size: 13.5px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .btn-grid .btn-secondary-sm, .btn-grid .btn-primary-sm { justify-content: center; padding: 10px; font-size: 12.5px; }
+    .photo-pick { display: flex; align-items: center; gap: 10px; border: 1px dashed #93c5fd; background: var(--blue-soft); color: var(--blue-text); border-radius: 10px; padding: 10px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .photo-pick input { display: none; }
+    .photo-preview { display: none; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--slate); font-weight: 600; }
+    .photo-preview.show { display: flex; }
+    .photo-preview img, .log-photo { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .log-photo { width: 100%; height: 120px; margin: 4px 0 8px; display: block; }
+    .log-remove { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; padding: 2px 4px; }
+    .log-remove.confirm { color: #b91c1c; }
+    .timer-clock small { font-size: 15px; opacity: 0.75; margin-left: 4px; }
+    .timer-sub { font-size: 12px; opacity: 0.85; }
+    .ms-done { color: var(--emerald-dark); font-weight: 800; }
+    .ms-left { color: var(--muted); font-weight: 700; }
+    .t-head { text-align: center; padding-bottom: 12px; border-bottom: 2px solid var(--navy); margin-bottom: 12px; }
+    .t-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    .t-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .t-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .t-sum div { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px; padding: 8px; text-align: center; font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .t-sum b { display: block; font-size: 16px; color: var(--navy); }
+    .t-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .t-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); border-bottom: 1px solid var(--border); padding: 6px 4px; }
+    .t-table td { border-bottom: 1px solid var(--surface-alt); padding: 7px 4px; vertical-align: top; color: var(--navy); }
+    .t-table td.hrs { font-weight: 800; white-space: nowrap; }
+    .t-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; font-size: 11px; color: var(--muted); }
+    .t-sign div { border-top: 1px solid var(--navy); padding-top: 4px; }
+    .desktop-banner { display: none; }
+    @media (min-width: 980px) {
+      .desktop-banner { display: block; position: fixed; top: 40px; left: 40px; width: calc(50vw - 270px); max-width: 420px; color: #ffffff; }
+      .desktop-banner h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 10px; }
+      .desktop-banner p { font-size: 14px; color: #94a3b8; line-height: 1.5; margin-bottom: 14px; }
+      .desktop-banner .db-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+      .desktop-banner .db-badges span { font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 9999px; background: rgba(5, 150, 105, 0.18); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35); }
+    }
+    @media print {
+      body { background: #ffffff; display: block; }
+      .app-shell { max-width: 100%; box-shadow: none; background: #ffffff; }
+      .top-header, .filter-panel, .bottom-nav, .no-print, .desktop-banner, .toast { display: none !important; }
+      body.print-log .main-scroll { display: none !important; }
+      .modal-backdrop { display: none !important; }
+      .modal-backdrop.open { position: static; background: none; display: block !important; }
+      .modal-sheet { max-width: 100%; max-height: none; box-shadow: none; padding: 0; overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="desktop-banner" aria-hidden="true">
+    <h1>ServeHub — Community Service Discovery &amp; Hour Tracker</h1>
+    <p id="bannerSub">140 real volunteer places across 9 states (PA, NJ, DE, NY, MD, DC, VA, MA, AL) • No supervisor sign-up needed</p>
+    <div class="db-badges"><span>Self-Contained Mobile Web App</span><span>GPS + Photo Proof Verification</span></div>
+  </aside>
+  <div class="app-shell">
+    <div id="toast" class="toast"></div>
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">ServeHub</div>
+            <div class="brand-sub" id="headerSub">140 places across 9 states</div>
+          </div>
+        </div>
+        <div class="header-controls">
+          <div class="state-select-wrap">
+            <select id="stateSelect" class="state-select" aria-label="Select State"></select>
+            <svg class="state-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+          <button class="icon-btn" id="resetDemoBtn" title="Clear my data" aria-label="Clear my saved places and hours">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="discoverFilters" class="filter-panel">
+      <div class="search-row">
+        <div class="search-box">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="searchInput" class="search-input" type="text" placeholder="Search place, city, task, or notes..." />
+        </div>
+        <button class="add-place-btn" id="openAddPlaceBtn">+ Add Place</button>
+      </div>
+      <div id="cityPills" class="pill-scroller"></div>
+      <div id="quickChips" class="pill-scroller">
+        <button class="chip" data-chip="gps">GPS Check-In</button>
+        <button class="chip" data-chip="allAges">All Ages / Under 18</button>
+        <button class="chip" data-chip="adult18">18+ Only</button>
+        <button class="chip" data-chip="saved">Saved Only</button>
+      </div>
+    </div>
+
+    <main class="main-scroll">
+      <section id="tab-discover" class="tab-view active">
+        <div class="feed-meta">
+          <span id="feedCountLabel">Showing 140 places</span>
+          <span class="badge-ok">No supervisor app needed</span>
+        </div>
+        <div id="placesFeed"></div>
+      </section>
+
+      <section id="tab-track" class="tab-view">
+        <div id="activeShiftContainer"></div>
+        <div class="section-header">
+          <div class="section-title">Saved Places (<span id="savedCountLabel">0</span>)</div>
+          <button class="btn-primary-sm" id="openManualLogBtn">+ Log Past Hours</button>
+        </div>
+        <div id="savedPlacesList"></div>
+        <div class="section-header" style="margin-top: 18px;">
+          <div class="section-title">Completed Service Log</div>
+          <span style="font-size: 12px; color: var(--muted); font-weight: 600;" id="totalTrackedHrsLabel">0 hrs</span>
+        </div>
+        <div id="shiftHistoryList"></div>
+      </section>
+
+      <section id="tab-impact" class="tab-view">
+        <div class="profile-card">
+          <div class="profile-left">
+            <div class="avatar">SH</div>
+            <div>
+              <div style="font-size: 15px; font-weight: 800; color: var(--navy);">Volunteer Profile</div>
+              <div style="font-size: 12px; color: var(--muted);" id="impactRegionLabel">Serving across PA & East Coast</div>
+            </div>
+          </div>
+          <button class="btn-primary-sm" id="openTranscriptBtn">Official Log</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val" id="statLifetimeHrs">0</div><div class="stat-lbl">Lifetime Hours</div></div>
+          <div class="stat-box"><div class="stat-val" id="statPlacesHelped">0</div><div class="stat-lbl">Places Helped</div></div>
+          <div class="stat-box"><div class="stat-val" id="statVerifiedPct">100%</div><div class="stat-lbl">Verified Proof</div></div>
+        </div>
+
+        <div class="goal-card">
+          <div class="goal-header">
+            <div>
+              <div style="font-size: 14.5px; font-weight: 800; color: var(--navy);">Custom Hour Goal</div>
+              <div style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">Optional target for school, graduation, scholarships, or personal milestones</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="goalToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div id="goalDetails" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 13px; font-weight: 700;" id="goalTitleDisplay">Community Service Target</span>
+              <button class="btn-secondary-sm" id="editGoalBtn" style="padding: 3px 8px; font-size: 11px;">Edit</button>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="goalProgressFill" style="width: 0%;"></div></div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--slate);">
+              <span id="goalFractionText">0 / 40 hrs</span>
+              <span id="goalPaceText">40 hrs remaining</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="goal-card">
+          <div style="font-size: 14.5px; font-weight: 800; color: var(--navy); margin-bottom: 4px;">Community Milestones</div>
+          <div id="milestonesContainer"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="discover">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span>Discover</span>
+      </button>
+      <button class="nav-btn" data-tab="track">
+        <span class="nav-badge" id="navSavedBadge">3</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Track</span>
+      </button>
+      <button class="nav-btn" data-tab="impact">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+        <span>Impact</span>
+      </button>
+    </nav>
+
+    <div id="detailModal" class="modal-backdrop"><div class="modal-sheet" id="detailModalBody"></div></div>
+
+    <div id="addPlaceModal" class="modal-backdrop">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <div class="modal-title">Add a Volunteer Place</div>
+          <button class="icon-btn" onclick="closeModal('addPlaceModal')">✕</button>
+        </div>
+        <form id="addPlaceForm">
+          <div class="form-group">
+            <label class="form-label">Organization / Place Name *</label>
+            <input class="form-control" id="newPlaceName" required placeholder="e.g., Northside Community Pantry" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px;">
+            <div class="form-group">
+              <label class="form-label">State *</label>
+              <select class="form-control" id="newPlaceState">
+                <option value="PA">PA</option><option value="NJ">NJ</option><option value="DE">DE</option>
+                <option value="NY">NY</option><option value="MD">MD</option><option value="DC">DC</option>
+                <option value="VA">VA</option><option value="MA">MA</option><option value="AL">AL</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">City *</label>
+              <input class="form-control" id="newPlaceCity" required placeholder="e.g., Pittsburgh" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">What You'd Do *</label>
+            <input class="form-control" id="newPlaceTask" required placeholder="e.g., Sort food boxes and help with distributions" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Street Address (Leave blank if mobile / multi-site)</label>
+            <input class="form-control" id="newPlaceAddress" placeholder="e.g., 1200 Penn Ave, Pittsburgh, PA 15222" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="form-group">
+              <label class="form-label">Website (Optional)</label>
+              <input class="form-control" id="newPlaceWeb" placeholder="example.org" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone (Optional)</label>
+              <input class="form-control" id="newPlacePhone" placeholder="412-555-0199" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notes / Tips (Optional)</label>
+            <input class="form-control" id="newPlaceNotes" placeholder="e.g., Sign up online ahead of time" />
+          </div>
+          <button type="submit" class="btn-primary-sm" style="width: 100%; justify-content: center; padding: 11px; font-size: 13.5px;">Add to ServeHub Directory</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="manualLogModal" class="modal-backdrop">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <div class="modal-title">Log Completed Shift</div>
+          <button class="icon-btn" onclick="closeModal('manualLogModal')">✕</button>
+        </div>
+        <form id="manualLogForm">
+          <div class="form-group">
+            <label class="form-label">Organization *</label>
+            <input class="form-control" id="logOrgInput" list="orgDatalist" required placeholder="Select or type organization name" />
+            <datalist id="orgDatalist"></datalist>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="form-group">
+              <label class="form-label">Date *</label>
+              <input class="form-control" id="logDateInput" type="date" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Hours *</label>
+              <input class="form-control" id="logHoursInput" type="number" step="0.5" min="0.5" max="24" value="3" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">What You Did</label>
+            <input class="form-control" id="logNotesInput" placeholder="e.g., Packed 140 family produce boxes" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="form-group">
+              <label class="form-label">Supervisor Name (Optional)</label>
+              <input class="form-control" id="logSupName" placeholder="e.g., Marcus Reed" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Supervisor Phone/Email</label>
+              <input class="form-control" id="logSupContact" placeholder="412-745-7600" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="photo-pick">
+              <input type="file" id="logPhotoInput" accept="image/*" capture="environment" />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span id="photoPickLabel">Attach Photo Proof (Sign-in sheet / on-site photo)</span>
+            </label>
+            <div class="photo-preview" id="photoPreview">
+              <img id="photoPreviewImg" alt="Photo proof preview" />
+              <span>Photo attached</span>
+              <button type="button" class="btn-secondary-sm" id="photoRemoveBtn" style="margin-left: auto;">Remove</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary-sm" style="width: 100%; justify-content: center; padding: 11px; font-size: 13.5px;">Save Verified Shift</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="editGoalModal" class="modal-backdrop">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <div class="modal-title">Customize Hour Goal</div>
+          <button class="icon-btn" onclick="closeModal('editGoalModal')">✕</button>
+        </div>
+        <form id="editGoalForm">
+          <div class="form-group">
+            <label class="form-label">Goal Title</label>
+            <input class="form-control" id="goalTitleInput" placeholder="e.g., Semester Service Goal" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Hours</label>
+            <input class="form-control" id="goalTargetInput" type="number" min="1" max="1000" value="40" />
+          </div>
+          <button type="submit" class="btn-primary-sm" style="width: 100%; justify-content: center; padding: 11px; font-size: 13.5px;">Update Goal</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="transcriptModal" class="modal-backdrop"><div class="modal-sheet" id="transcriptBody"></div></div>
+  </div>
+
+  <script>
+    const SERVEHUB_DATA = {"version":5,"source":"Community_Service_Places_Updated.csv","filters":{"states":["All States","PA","NJ","DE","NY","MD","DC","VA","MA","AL"],"citiesByState":{"PA":["Allentown / Lehigh Valley","Erie","Harrisburg","Philadelphia","Pittsburgh","Scranton / Wilkes-Barre","Williamsport","Lancaster","State College","Reading","Statewide"],"NJ":["Camden / South Jersey","Jersey Shore","Newark / North Jersey","Trenton / Central Jersey","Atlantic City","Morris County","Statewide"],"DE":["Dover / Milford","Wilmington / Newark","Georgetown / Sussex County","Statewide"],"NY":["Albany / Capital Region","Buffalo","Long Island","New York City","Rochester","Westchester","Syracuse","Southern Tier / Elmira","Statewide"],"MD":["Baltimore","Statewide"],"DC":["Washington, D.C."],"VA":["Norfolk / Hampton Roads","Richmond","Statewide"],"MA":["Boston","Statewide"],"AL":["Birmingham","Huntsville","Mobile","Montgomery","Tuscaloosa","Statewide"]}},"places":[{"id":"pa-greater-pittsburgh-community-food-bank","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Greater Pittsburgh Community Food Bank","whatYoudDo":"Sort and pack food, help at food giveaways","phone":"412-745-7600","email":"volunteer@pittsburghfoodbank.org","website":"https://pittsburghfoodbank.org/volunteer","address":"1 N. Linden St, Duquesne, PA 15110","locationLabel":"1 N. Linden St, Duquesne, PA 15110","hours":"Shifts vary; sign up online","minAge":"18+ (alone)","notes":"In the town of Duquesne, PA, about 20 min from campus","primaryAction":{"type":"website","label":"Website","href":"https://pittsburghfoodbank.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14127457600"},{"type":"email","label":"Email","href":"mailto:volunteer@pittsburghfoodbank.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-412-food-rescue","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"412 Food Rescue","whatYoudDo":"Pick up extra food and drive it to places that need it, using their app","phone":"412-277-3831","email":"info@412foodrescue.org","website":"https://412foodrescue.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":"Any time through the app; a rescue can take about 30 min","minAge":null,"notes":"Need a car","primaryAction":{"type":"website","label":"Website","href":"https://412foodrescue.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14122773831"},{"type":"email","label":"Email","href":"mailto:info@412foodrescue.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-light-of-life-rescue-mission","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Light of Life Rescue Mission","whatYoudDo":"Serve meals at a homeless shelter","phone":"412-258-6128","email":"volunteer@lightoflife.org","website":"https://lightoflife.org","address":"665 Ridge Ave, Pittsburgh, PA 15212","locationLabel":"665 Ridge Ave, Pittsburgh, PA 15212","hours":null,"minAge":null,"notes":"Need volunteer orientation and a criminal background check","primaryAction":{"type":"website","label":"Website","href":"https://lightoflife.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14122586128"},{"type":"email","label":"Email","href":"mailto:volunteer@lightoflife.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-jubilee-soup-kitchen","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Jubilee Soup Kitchen","whatYoudDo":"Serve meals, help in the clothing room","phone":"412-261-5417","email":"info@jubileesoupkitchen.com","website":"https://jubileesoupkitchen.org","address":"2005 Wyandotte St, Pittsburgh, PA 15219","locationLabel":"2005 Wyandotte St, Pittsburgh, PA 15219","hours":"Every day, 8am-1pm","minAge":"18+","notes":"Walking distance from Duquesne","primaryAction":{"type":"website","label":"Website","href":"https://jubileesoupkitchen.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14122615417"},{"type":"email","label":"Email","href":"mailto:info@jubileesoupkitchen.com"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-duquesne-university-volunteers-duv","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Duquesne University Volunteers (DUV)","whatYoudDo":"Campus-run service projects around Pittsburgh","phone":"412-396-5853","email":null,"website":"https://duq.edu/social-impact/volunteering-opportunities","address":"Duquesne Union, Duquesne University","locationLabel":"Duquesne Union, Duquesne University","hours":null,"minAge":null,"notes":"On campus; easiest hours to get counted","primaryAction":{"type":"website","label":"Website","href":"https://duq.edu/social-impact/volunteering-opportunities"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14123965853"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-habitat-for-humanity-of-greater-pittsburgh","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Habitat for Humanity of Greater Pittsburgh","whatYoudDo":"Build and fix homes","phone":"412-450-8520","email":"info@pittsburghhabitat.org","website":"https://volunteer.habitatpittsburgh.org","address":"6435 Frankstown Ave, Suite 100, Pittsburgh, PA 15206","locationLabel":"6435 Frankstown Ave, Suite 100, Pittsburgh, PA 15206","hours":null,"minAge":null,"notes":"Make an account on the volunteer site to see shifts","primaryAction":{"type":"website","label":"Website","href":"https://volunteer.habitatpittsburgh.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14124508520"},{"type":"email","label":"Email","href":"mailto:info@pittsburghhabitat.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-humane-animal-rescue-of-pittsburgh","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Humane Animal Rescue of Pittsburgh","whatYoudDo":"Help care for shelter animals","phone":"412-345-7300","email":"volunteer@humaneanimalrescue.org","website":"https://humaneanimalrescue.org","address":"6926 Hamilton Ave, Pittsburgh, PA 15208","locationLabel":"6926 Hamilton Ave, Pittsburgh, PA 15208","hours":null,"minAge":"16+","notes":"Need a free Fear Free certificate (online course)","primaryAction":{"type":"website","label":"Website","href":"https://humaneanimalrescue.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14123457300"},{"type":"email","label":"Email","href":"mailto:volunteer@humaneanimalrescue.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-pittsburgh-parks-conservancy","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Pittsburgh Parks Conservancy","whatYoudDo":"Park cleanups and planting","phone":"412-682-7275","email":"volunteer@pittsburghparks.org","website":"https://pittsburghparks.org/volunteer","address":null,"locationLabel":"Multiple Locations / Mobile","hours":"Office Mon-Fri 9am-5pm","minAge":null,"notes":"They bring tools and gloves","primaryAction":{"type":"website","label":"Website","href":"https://pittsburghparks.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14126827275"},{"type":"email","label":"Email","href":"mailto:volunteer@pittsburghparks.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-big-brothers-big-sisters-of-greater-pittsburgh","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Big Brothers Big Sisters of Greater Pittsburgh","whatYoudDo":"Mentor a kid","phone":null,"email":null,"website":"https://bbbspgh.org","address":"5989 Centre Ave, Suite 1, Pittsburgh, PA 15206","locationLabel":"5989 Centre Ave, Suite 1, Pittsburgh, PA 15206","hours":"Meet your Little at least twice a month","minAge":null,"notes":"1-year commitment","primaryAction":{"type":"website","label":"Website","href":"https://bbbspgh.org"},"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-city-of-pittsburgh-volunteer-cleanups","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"City of Pittsburgh volunteer cleanups","whatYoudDo":"Park and neighborhood cleanups","phone":null,"email":"volunteer@pittsburghpa.gov","website":"https://pittsburghpa.gov","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://pittsburghpa.gov"},"secondaryActions":[{"type":"email","label":"Email","href":"mailto:volunteer@pittsburghpa.gov"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-rebuilding-together-pittsburgh","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Rebuilding Together Pittsburgh","whatYoudDo":"Home repairs for neighbors in need","phone":null,"email":"volunteer@rtpittsburgh.org","website":null,"address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"email","label":"Email","href":"mailto:volunteer@rtpittsburgh.org"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-wesley-family-services","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Wesley Family Services","whatYoudDo":"Help with family and youth programs","phone":"412-850-5535","email":"volunteer@wfspa.org","website":null,"address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"call","label":"Call","href":"tel:+14128505535"},"secondaryActions":[{"type":"email","label":"Email","href":"mailto:volunteer@wfspa.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-philabundance","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Philabundance","whatYoudDo":"Sort and pack food","phone":"215-339-0900","email":"volunteer@philabundance.org","website":"https://philabundance.org/volunteers","address":"3616 S Galloway St, Philadelphia, PA 19148","locationLabel":"3616 S Galloway St, Philadelphia, PA 19148","hours":"Office Mon-Fri 8:30am-4:30pm; shifts on online calendar","minAge":"18+ (Hunger Relief Center)","notes":"Will sign off on your hours if you ask at the start of your shift","primaryAction":{"type":"website","label":"Website","href":"https://philabundance.org/volunteers"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12153390900"},{"type":"email","label":"Email","href":"mailto:volunteer@philabundance.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-manna","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"MANNA","whatYoudDo":"Cook and pack meals for seriously ill people, drive deliveries","phone":"215-496-2662","email":"HRothbaum@mannapa.org","website":"https://mannapa.org","address":"420 N 20th St, Philadelphia, PA 19130","locationLabel":"420 N 20th St, Philadelphia, PA 19130","hours":"Office Mon-Fri 9am-5pm","minAge":null,"notes":"Orientation online or in person every other Monday","primaryAction":{"type":"website","label":"Website","href":"https://mannapa.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12154962662"},{"type":"email","label":"Email","href":"mailto:HRothbaum@mannapa.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-broad-street-love","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Broad Street Love","whatYoudDo":"Serve meals, sort mail for guests","phone":"215-735-4847","email":"volunteer@broadstreetlove.org","website":"https://broadstreetlove.org","address":"315 S Broad St, Philadelphia, PA 19107","locationLabel":"315 S Broad St, Philadelphia, PA 19107","hours":"Weekday shifts","minAge":"16+ (meal service)","notes":"Orientation required","primaryAction":{"type":"website","label":"Website","href":"https://broadstreetlove.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12157354847"},{"type":"email","label":"Email","href":"mailto:volunteer@broadstreetlove.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-philly-house-was-sunday-breakfast-rescue-mission","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Philly House (was Sunday Breakfast Rescue Mission)","whatYoudDo":"Serve meals at a men's shelter","phone":"215-922-6400","email":"info@phillyhouse.org","website":"https://phillyhouse.org","address":"302 N 13th St, Philadelphia, PA 19107","locationLabel":"302 N 13th St, Philadelphia, PA 19107","hours":"Serves 3 meals a day, every day","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://phillyhouse.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12159226400"},{"type":"email","label":"Email","href":"mailto:info@phillyhouse.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-habitat-for-humanity-philadelphia","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Habitat for Humanity Philadelphia","whatYoudDo":"Build homes","phone":"215-765-6000","email":null,"website":"https://habitatphiladelphia.org","address":"1829 N 19th St, Philadelphia, PA 19121","locationLabel":"1829 N 19th St, Philadelphia, PA 19121","hours":"Office Mon-Fri 9am-5pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://habitatphiladelphia.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12157656000"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-habitat-for-humanity-philadelphia-restore","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Habitat for Humanity Philadelphia ReStore","whatYoudDo":"Help in the donated building-supply store","phone":"215-739-9300","email":null,"website":"https://habitatphiladelphia.org/restore","address":"2318 Washington Ave, Philadelphia, PA 19146","locationLabel":"2318 Washington Ave, Philadelphia, PA 19146","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://habitatphiladelphia.org/restore"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12157399300"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-mama-tee-philly-community-fridges","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Mama Tee Philly community fridges","whatYoudDo":"Stock and clean free community fridges","phone":null,"email":null,"website":"https://mamateefridge.com/volunteer","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://mamateefridge.com/volunteer"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-germantown-community-fridge","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Germantown Community Fridge","whatYoudDo":"Stock and clean a free community fridge","phone":null,"email":null,"website":"https://germantowncommunityfridge.com/get-involved","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://germantowncommunityfridge.com/get-involved"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-south-philly-community-fridge","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"South Philly Community Fridge","whatYoudDo":"Stock fridges and pantries","phone":null,"email":null,"website":"https://southphillyfridge.com/take-action","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://southphillyfridge.com/take-action"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-central-pennsylvania-food-bank","state":"PA","city":"Harrisburg","cityGroup":"Harrisburg","place":"Central Pennsylvania Food Bank","whatYoudDo":"Pack food","phone":"717-564-1700","email":null,"website":"https://centralpafoodbank.org","address":"3908 Corey Rd, Harrisburg, PA 17109","locationLabel":"3908 Corey Rd, Harrisburg, PA 17109","hours":"Office Mon-Fri 8am-4:30pm","minAge":null,"notes":"Sign up for shifts online","primaryAction":{"type":"website","label":"Website","href":"https://centralpafoodbank.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17175641700"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-bethesda-mission","state":"PA","city":"Harrisburg","cityGroup":"Harrisburg","place":"Bethesda Mission","whatYoudDo":"Help at a homeless shelter and soup kitchen","phone":"717-257-4442","email":"info@bethesdamission.org","website":"https://bethesdamission.org","address":"611 Reily St, Harrisburg, PA 17102","locationLabel":"611 Reily St, Harrisburg, PA 17102","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://bethesdamission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17172574442"},{"type":"email","label":"Email","href":"mailto:info@bethesdamission.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-central-pennsylvania-food-bank-williamsport","state":"PA","city":"Williamsport","cityGroup":"Williamsport","place":"Central Pennsylvania Food Bank (Williamsport)","whatYoudDo":"Pack food","phone":"570-321-8023","email":null,"website":"https://centralpafoodbank.org","address":"3301 Wahoo Dr, Williamsport, PA 17701","locationLabel":"3301 Wahoo Dr, Williamsport, PA 17701","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://centralpafoodbank.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15703218023"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-second-harvest-food-bank-of-lehigh-valley-and-ne-pa","state":"PA","city":"Allentown / Lehigh Valley","cityGroup":"Allentown / Lehigh Valley","place":"Second Harvest Food Bank of Lehigh Valley and NE PA","whatYoudDo":"Sort and pack food","phone":"484-821-2401","email":"nfolino@caclv.org","website":"https://shfblv.org/volunteer","address":"6969 Silver Crest Rd, Nazareth, PA 18064","locationLabel":"6969 Silver Crest Rd, Nazareth, PA 18064","hours":"Mon-Fri 7am-4pm","minAge":"14+ with an adult, 18+ alone","notes":"Contact: Nicole Folino","primaryAction":{"type":"website","label":"Website","href":"https://shfblv.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14848212401"},{"type":"email","label":"Email","href":"mailto:nfolino@caclv.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-allentown-rescue-mission","state":"PA","city":"Allentown","cityGroup":"Allentown / Lehigh Valley","place":"Allentown Rescue Mission","whatYoudDo":"Help at a men's shelter","phone":"610-740-5500 ext. 310","email":"volunteers@armpa.org","website":"https://allentownrescuemission.org","address":"355 Hamilton St, Allentown, PA 18101","locationLabel":"355 Hamilton St, Allentown, PA 18101","hours":"Office Mon-Thu 8:30am-5pm, Fri 8:30am-4pm","minAge":"18+","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://allentownrescuemission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16107405500,310"},{"type":"email","label":"Email","href":"mailto:volunteers@armpa.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-volunteer-center-of-the-lehigh-valley","state":"PA","city":"Allentown / Lehigh Valley","cityGroup":"Allentown / Lehigh Valley","place":"Volunteer Center of the Lehigh Valley","whatYoudDo":"Lists lots of local volunteer spots","phone":"610-807-0336","email":"vc@volunteerlv.org","website":"https://volunteerlv.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Good place to find more","primaryAction":{"type":"website","label":"Website","href":"https://volunteerlv.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16108070336"},{"type":"email","label":"Email","href":"mailto:vc@volunteerlv.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-second-harvest-food-bank-of-northwest-pa","state":"PA","city":"Erie","cityGroup":"Erie","place":"Second Harvest Food Bank of Northwest PA","whatYoudDo":"Sort and pack food","phone":"814-459-3663","email":"info@NWPAfoodbank.org","website":"https://nwpafoodbank.org","address":"1507 Grimm Dr, Erie, PA 16501","locationLabel":"1507 Grimm Dr, Erie, PA 16501","hours":"Mon-Fri 8am-4pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://nwpafoodbank.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18144593663"},{"type":"email","label":"Email","href":"mailto:info@NWPAfoodbank.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-erie-city-mission","state":"PA","city":"Erie","cityGroup":"Erie","place":"Erie City Mission","whatYoudDo":"Help at a shelter and free meal program","phone":"814-452-4421","email":"contact@eriecitymission.org","website":"https://eriecitymission.org","address":"1017 French St, Erie, PA 16501","locationLabel":"1017 French St, Erie, PA 16501","hours":"Free lunch every day 11:30am-12:30pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://eriecitymission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18144524421"},{"type":"email","label":"Email","href":"mailto:contact@eriecitymission.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-ceo-weinberg-northeast-regional-food-bank","state":"PA","city":"Scranton / Wilkes-Barre","cityGroup":"Scranton / Wilkes-Barre","place":"CEO Weinberg Northeast Regional Food Bank","whatYoudDo":"Pack food boxes","phone":"570-500-7578 (Debbie, call or text)","email":null,"website":"https://ceopeoplehelpingpeople.org/volunteer","address":"185 Research Dr, Pittston, PA 18640","locationLabel":"185 Research Dr, Pittston, PA 18640","hours":"Office Mon-Fri 8:30am-5pm","minAge":"Under 18 needs an adult the whole shift","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://ceopeoplehelpingpeople.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15705007578"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-st-francis-of-assisi-kitchen","state":"PA","city":"Scranton","cityGroup":"Scranton / Wilkes-Barre","place":"St. Francis of Assisi Kitchen","whatYoudDo":"Serve meals","phone":"570-342-5556","email":"Kitchen@stfranciskitchen.org","website":"https://stfranciskitchen.org","address":"500 Penn Ave, Scranton, PA 18509","locationLabel":"500 Penn Ave, Scranton, PA 18509","hours":"Lunch every day 11am-noon","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://stfranciskitchen.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15703425556"},{"type":"email","label":"Email","href":"mailto:Kitchen@stfranciskitchen.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-st-vincent-de-paul-kitchen","state":"PA","city":"Wilkes-Barre","cityGroup":"Scranton / Wilkes-Barre","place":"St. Vincent de Paul Kitchen","whatYoudDo":"Serve meals","phone":"570-829-7796 ext. 301","email":"mcianciotta@csswb.org","website":null,"address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"call","label":"Call","href":"tel:+15708297796,301"},"secondaryActions":[{"type":"email","label":"Email","href":"mailto:mcianciotta@csswb.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-pa-211","state":"PA","city":"Anywhere in PA","cityGroup":"Statewide","place":"PA 211","whatYoudDo":"Find more volunteer spots and help near any zip code","phone":"Dial 2-1-1 or text your zip to 898-211","email":null,"website":"https://pa211.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://pa211.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"pa-brother-s-brother-foundation","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Brother's Brother Foundation","whatYoudDo":"Pack hygiene kits and sort medical supplies for disaster relief","phone":"412-321-3160","email":"info@brothersbrother.org","website":"https://brothersbrother.org","address":"1200 Galveston Ave, Pittsburgh, PA 15233","locationLabel":"1200 Galveston Ave, Pittsburgh, PA 15233","hours":"Office Mon-Fri 8am-4pm","minAge":"14+","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://brothersbrother.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14123213160"},{"type":"email","label":"Email","href":"mailto:info@brothersbrother.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-global-links","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Global Links","whatYoudDo":"Sort and pack donated medical supplies","phone":"412-361-3424","email":null,"website":"https://globallinks.org","address":"700 Trumbull Dr, Pittsburgh, PA 15205","locationLabel":"700 Trumbull Dr, Pittsburgh, PA 15205","hours":"Shifts Tue-Sat","minAge":null,"notes":"Open to all ages and abilities","primaryAction":{"type":"website","label":"Website","href":"https://globallinks.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14123613424"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-east-end-cooperative-ministry","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"East End Cooperative Ministry","whatYoudDo":"Serve meals and help at the food pantry","phone":"412-361-5549","email":null,"website":"https://eecm.org","address":"6140 Station St, Pittsburgh, PA 15206","locationLabel":"6140 Station St, Pittsburgh, PA 15206","hours":"Pantry Mon-Fri 9:30am-11:30am and 1pm-3pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://eecm.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14123615549"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-northside-common-ministries","state":"PA","city":"Pittsburgh","cityGroup":"Pittsburgh","place":"Northside Common Ministries","whatYoudDo":"Help at the food pantry and men's shelter","phone":"412-323-1163","email":null,"website":"https://ncmin.org","address":"1601 Brighton Rd, Pittsburgh, PA 15212","locationLabel":"1601 Brighton Rd, Pittsburgh, PA 15212","hours":null,"minAge":null,"notes":"Background check required","primaryAction":{"type":"website","label":"Website","href":"https://ncmin.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14123231163"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-st-francis-inn","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"St. Francis Inn","whatYoudDo":"Serve sit-down meals in Kensington","phone":"267-946-3497","email":null,"website":"https://stfrancisinn.org/volunteer","address":"2441 Kensington Ave, Philadelphia, PA 19125","locationLabel":"2441 Kensington Ave, Philadelphia, PA 19125","hours":"Meals Mon-Thu 4:30pm-6pm; Fri-Sun 11:30am-1pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://stfrancisinn.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12679463497"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-cradles-to-crayons-philadelphia","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Cradles to Crayons Philadelphia","whatYoudDo":"Sort and pack clothes and school supplies for kids","phone":"215-836-0958","email":"VolunteerPhiladelphia@cradlestocrayons.org","website":"https://www.cradlestocrayons.org/philadelphia","address":"4700 Wissahickon Ave, Suite 142, Philadelphia, PA 19144","locationLabel":"4700 Wissahickon Ave, Suite 142, Philadelphia, PA 19144","hours":"Tue 6pm-8pm; Wed-Sat 10am-noon or 1pm-3pm","minAge":"6+ (under 18 with an adult)","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://www.cradlestocrayons.org/philadelphia"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12158360958"},{"type":"email","label":"Email","href":"mailto:VolunteerPhiladelphia@cradlestocrayons.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-share-food-program","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Share Food Program","whatYoudDo":"Pack food boxes, work on the farm, call seniors","phone":"215-223-2220 ext. 101","email":"volunteer@sharefoodprogram.org","website":"https://sharefoodprogram.org","address":"2901 W Hunting Park Ave, Philadelphia, PA 19129","locationLabel":"2901 W Hunting Park Ave, Philadelphia, PA 19129","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://sharefoodprogram.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12152232220,101"},{"type":"email","label":"Email","href":"mailto:volunteer@sharefoodprogram.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-caring-for-friends","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Caring for Friends","whatYoudDo":"Pack food for homebound seniors, deliver meals","phone":"215-464-2224","email":"volunteer@caringforfriends.org","website":"https://caringforfriends.org","address":"12271 Townsend Rd, Philadelphia, PA 19154","locationLabel":"12271 Townsend Rd, Philadelphia, PA 19154","hours":"Mon-Fri 9am-5pm; Sat 9am-noon","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://caringforfriends.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12154642224"},{"type":"email","label":"Email","href":"mailto:volunteer@caringforfriends.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-project-home","state":"PA","city":"Philadelphia","cityGroup":"Philadelphia","place":"Project HOME","whatYoudDo":"Help with homeless services and community programs","phone":"215-232-7272","email":"info@projecthome.org","website":"https://projecthome.org","address":"1515 Fairmount Ave, Philadelphia, PA 19130","locationLabel":"1515 Fairmount Ave, Philadelphia, PA 19130","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://projecthome.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12152327272"},{"type":"email","label":"Email","href":"mailto:info@projecthome.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-downtown-daily-bread","state":"PA","city":"Harrisburg","cityGroup":"Harrisburg","place":"Downtown Daily Bread","whatYoudDo":"Serve breakfast and lunch at a soup kitchen","phone":"717-238-4717","email":null,"website":"https://downtowndailybread.org","address":"234 South St, Harrisburg, PA 17101","locationLabel":"234 South St, Harrisburg, PA 17101","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://downtowndailybread.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17172384717"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-water-street-mission","state":"PA","city":"Lancaster","cityGroup":"Lancaster","place":"Water Street Mission","whatYoudDo":"Serve meals and help guests at a shelter","phone":"717-393-7709 ext. 4","email":"volunteer@wsm.org","website":"https://wsm.org/volunteer","address":"210 S Prince St, Lancaster, PA 17603","locationLabel":"210 S Prince St, Lancaster, PA 17603","hours":null,"minAge":null,"notes":"Volunteer orientation first","primaryAction":{"type":"website","label":"Website","href":"https://wsm.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17173937709,4"},{"type":"email","label":"Email","href":"mailto:volunteer@wsm.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-state-college-food-bank","state":"PA","city":"State College","cityGroup":"State College","place":"State College Food Bank","whatYoudDo":"Sort and hand out food","phone":"814-234-2310","email":"info@scfoodbank.org","website":"https://scfoodbank.org","address":"1321 S Atherton St, State College, PA 16801","locationLabel":"1321 S Atherton St, State College, PA 16801","hours":null,"minAge":null,"notes":"Apply for weekly shifts on their website","primaryAction":{"type":"website","label":"Website","href":"https://scfoodbank.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18142342310"},{"type":"email","label":"Email","href":"mailto:info@scfoodbank.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"pa-helping-harvest","state":"PA","city":"Reading","cityGroup":"Reading","place":"Helping Harvest","whatYoudDo":"Sort and pack food","phone":"610-926-5802","email":null,"website":"https://helpingharvest.org","address":"117 Morgan Dr, Reading, PA 19608","locationLabel":"117 Morgan Dr, Reading, PA 19608","hours":"Mon-Fri 8am-4:30pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://helpingharvest.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16109265802"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-community-food-bank-of-central-alabama","state":"AL","city":"Birmingham","cityGroup":"Birmingham","place":"Community Food Bank of Central Alabama","whatYoudDo":"Sort and pack food","phone":"205-942-8911","email":"info@feedingal.org","website":"https://feedingal.org","address":"107 Walter Davis Dr, Birmingham, AL 35209","locationLabel":"107 Walter Davis Dr, Birmingham, AL 35209","hours":"Several shifts a day; office Mon-Fri 8am-4pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://feedingal.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12059428911"},{"type":"email","label":"Email","href":"mailto:info@feedingal.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-firehouse-ministries","state":"AL","city":"Birmingham","cityGroup":"Birmingham","place":"Firehouse Ministries","whatYoudDo":"Help at a men's homeless shelter, cook and serve meals","phone":"205-252-9571","email":null,"website":"https://firehouseshelter.com","address":"626 2nd Ave N, Birmingham, AL 35203","locationLabel":"626 2nd Ave N, Birmingham, AL 35203","hours":"Daily shifts: 9am-1pm, 1pm-5pm, 5pm-9pm","minAge":null,"notes":"Watch their training video first; max 2 volunteers per shift","primaryAction":{"type":"website","label":"Website","href":"https://firehouseshelter.com"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12052529571"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-habitat-for-humanity-greater-birmingham","state":"AL","city":"Birmingham","cityGroup":"Birmingham","place":"Habitat for Humanity Greater Birmingham","whatYoudDo":"Build and fix homes","phone":"205-780-1234","email":null,"website":"https://habitatbirmingham.org","address":"4408 Lloyd Noland Pkwy, Fairfield, AL 35064","locationLabel":"4408 Lloyd Noland Pkwy, Fairfield, AL 35064","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://habitatbirmingham.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12057801234"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-salvation-army-center-of-hope","state":"AL","city":"Birmingham","cityGroup":"Birmingham","place":"Salvation Army Center of Hope","whatYoudDo":"Free meal program and shelter","phone":"205-328-2420","email":null,"website":"https://southernusa.salvationarmy.org/birmingham-al","address":"2015 26th Ave N, Birmingham, AL 35234","locationLabel":"2015 26th Ave N, Birmingham, AL 35234","hours":"Free meal Mon-Fri 11:30am-12:30pm","minAge":null,"notes":"Call to ask about volunteering","primaryAction":{"type":"website","label":"Website","href":"https://southernusa.salvationarmy.org/birmingham-al"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12053282420"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-feeding-the-gulf-coast","state":"AL","city":"Mobile","cityGroup":"Mobile","place":"Feeding the Gulf Coast","whatYoudDo":"Sort food","phone":"251-653-1617","email":null,"website":"https://feedingthegulfcoast.org","address":"5248 Mobile South St, Theodore, AL 36582","locationLabel":"5248 Mobile South St, Theodore, AL 36582","hours":"Mon-Fri 7:30am-4pm; Saturdays for groups by appointment","minAge":"14+ (food sorting)","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://feedingthegulfcoast.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12516531617"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-waterfront-rescue-mission","state":"AL","city":"Mobile","cityGroup":"Mobile","place":"Waterfront Rescue Mission","whatYoudDo":"Clothing closet, meals, guest support","phone":"251-433-1847","email":null,"website":"https://waterfrontmission.org","address":"279-A N Washington Ave, Mobile, AL 36603","locationLabel":"279-A N Washington Ave, Mobile, AL 36603","hours":"Weekdays 9am-3pm (clothing closet)","minAge":"11+","notes":"Background check only for roles working directly with guests","primaryAction":{"type":"website","label":"Website","href":"https://waterfrontmission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12514331847"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-waterfront-thrift-store","state":"AL","city":"Mobile","cityGroup":"Mobile","place":"Waterfront Thrift Store","whatYoudDo":"Sort donations at the mission's thrift store","phone":null,"email":null,"website":"https://waterfrontmission.org","address":"3985 Cottage Hill Rd, Mobile, AL 36609","locationLabel":"3985 Cottage Hill Rd, Mobile, AL 36609","hours":"Flexible, weekdays and weekends","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://waterfrontmission.org"},"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-heart-of-alabama-food-bank-was-montgomery-area-food-bank","state":"AL","city":"Montgomery","cityGroup":"Montgomery","place":"Heart of Alabama Food Bank (was Montgomery Area Food Bank)","whatYoudDo":"Sort and pack food","phone":"334-263-3784","email":null,"website":"https://hafb.org","address":"521 Trade Center St, Montgomery, AL 36108","locationLabel":"521 Trade Center St, Montgomery, AL 36108","hours":"Mon-Thu 7am-3pm, Fri 7am-2:30pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://hafb.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13342633784"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-handson-river-region","state":"AL","city":"Montgomery","cityGroup":"Montgomery","place":"HandsOn River Region","whatYoudDo":"Volunteer center: 211 call center, park cleanups, events","phone":null,"email":null,"website":"https://handsonriverregion.galaxydigital.com","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Works with 200+ groups; Trail Keepers park cleanup every second Saturday","primaryAction":{"type":"website","label":"Website","href":"https://handsonriverregion.galaxydigital.com"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"al-friendship-mission","state":"AL","city":"Montgomery","cityGroup":"Montgomery","place":"Friendship Mission","whatYoudDo":"Help at homeless shelters and soup kitchen","phone":"334-356-6412","email":null,"website":"https://friendshipmission.org","address":"312 Chisholm St, Montgomery, AL 36110","locationLabel":"312 Chisholm St, Montgomery, AL 36110","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://friendshipmission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13343566412"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-food-bank-of-north-alabama","state":"AL","city":"Huntsville","cityGroup":"Huntsville","place":"Food Bank of North Alabama","whatYoudDo":"Inspect, sort and pack food","phone":"256-836-9407","email":"volunteer@fbofna.org","website":"https://foodbanknorthal.org","address":"2000 Vernon Ave SW, Huntsville, AL 35805","locationLabel":"2000 Vernon Ave SW, Huntsville, AL 35805","hours":null,"minAge":null,"notes":"All shifts must be scheduled ahead","primaryAction":{"type":"website","label":"Website","href":"https://foodbanknorthal.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12568369407"},{"type":"email","label":"Email","href":"mailto:volunteer@fbofna.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-manna-house","state":"AL","city":"Huntsville","cityGroup":"Huntsville","place":"Manna House","whatYoudDo":"Sort, stock and help at nightly food giveaways","phone":"256-503-4848","email":"fran.mannahouse@gmail.com","website":"https://mymannahouse.com","address":"2110 S Memorial Pkwy, Huntsville, AL 35801","locationLabel":"2110 S Memorial Pkwy, Huntsville, AL 35801","hours":"Mon, Wed, Thu 3pm-6pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://mymannahouse.com"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12565034848"},{"type":"email","label":"Email","href":"mailto:fran.mannahouse@gmail.com"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-a-new-leash-on-life","state":"AL","city":"Huntsville","cityGroup":"Huntsville","place":"A New Leash on Life","whatYoudDo":"Animal rescue help","phone":null,"email":null,"website":null,"address":"2707 Artie St SW, Ste 6, Huntsville, AL 35805","locationLabel":"2707 Artie St SW, Ste 6, Huntsville, AL 35805","hours":"Mon-Fri 8am-5pm","minAge":"14+ alone (under 14 with a parent)","notes":"Registration required","primaryAction":null,"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-west-alabama-food-bank","state":"AL","city":"Tuscaloosa","cityGroup":"Tuscaloosa","place":"West Alabama Food Bank","whatYoudDo":"Sort food","phone":"205-333-5353","email":null,"website":"https://westalabamafoodbank.org","address":"401 65th St, Tuscaloosa, AL 35405","locationLabel":"401 65th St, Tuscaloosa, AL 35405","hours":"Mon-Thu, morning or afternoon shifts","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://westalabamafoodbank.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12053335353"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-habitat-for-humanity-of-tuscaloosa","state":"AL","city":"Tuscaloosa","cityGroup":"Tuscaloosa","place":"Habitat for Humanity of Tuscaloosa","whatYoudDo":"Build and fix homes","phone":"205-349-4629","email":"info@habitattuscaloosa.org","website":"https://habitattuscaloosa.org","address":"1120 35th St, Ste B, Tuscaloosa, AL 35401","locationLabel":"1120 35th St, Ste B, Tuscaloosa, AL 35401","hours":null,"minAge":null,"notes":"Call first to check for open builds","primaryAction":{"type":"website","label":"Website","href":"https://habitattuscaloosa.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12053494629"},{"type":"email","label":"Email","href":"mailto:info@habitattuscaloosa.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-humane-society-of-west-alabama","state":"AL","city":"Tuscaloosa","cityGroup":"Tuscaloosa","place":"Humane Society of West Alabama","whatYoudDo":"Help at an animal shelter","phone":"205-752-9101","email":null,"website":"https://humanesocietyofwa.org/volunteer","address":"2430 36th St, Northport, AL 35473","locationLabel":"2430 36th St, Northport, AL 35473","hours":null,"minAge":null,"notes":"Volunteering was paused in the past; call to check","primaryAction":{"type":"website","label":"Website","href":"https://humanesocietyofwa.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12057529101"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"al-alabama-211","state":"AL","city":"Anywhere in AL","cityGroup":"Statewide","place":"Alabama 211","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":null,"address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"call","label":"Call","href":"tel:211"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"al-jimmie-hale-mission","state":"AL","city":"Birmingham","cityGroup":"Birmingham","place":"Jimmie Hale Mission","whatYoudDo":"Serve meals and help at a shelter","phone":"205-323-5878","email":null,"website":"https://jimmiehalemission.com","address":"3420 2nd Ave N, Birmingham, AL 35222","locationLabel":"3420 2nd Ave N, Birmingham, AL 35222","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://jimmiehalemission.com"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12053235878"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-community-foodbank-of-new-jersey","state":"NJ","city":"Newark / Hillside","cityGroup":"Newark / North Jersey","place":"Community FoodBank of New Jersey","whatYoudDo":"Sort and pack food boxes, help with pantry distributions","phone":null,"email":null,"website":"https://cfbnj.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Main warehouse in Hillside plus Egg Harbor Township branch; sign up online","primaryAction":{"type":"website","label":"Website","href":"https://cfbnj.org"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"nj-jersey-cares","state":"NJ","city":"Newark / North Jersey","cityGroup":"Newark / North Jersey","place":"Jersey Cares","whatYoudDo":"Park cleanups, food pantries, tutoring, and seasonal service projects","phone":null,"email":null,"website":"https://jerseycares.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Lists single-day volunteer projects across New Jersey","primaryAction":{"type":"website","label":"Website","href":"https://jerseycares.org"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"nj-fulfill-foodbank-of-monmouth-and-ocean-counties","state":"NJ","city":"Jersey Shore","cityGroup":"Jersey Shore","place":"Fulfill (FoodBank of Monmouth and Ocean Counties)","whatYoudDo":"Sort donated food, pack meal boxes, tend community gardens","phone":null,"email":null,"website":"https://fulfillnj.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://fulfillnj.org"},"secondaryActions":[],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"nj-food-bank-of-south-jersey","state":"NJ","city":"Pennsauken","cityGroup":"Camden / South Jersey","place":"Food Bank of South Jersey","whatYoudDo":"Sort and pack food, help at food giveaways","phone":"856-662-4884","email":null,"website":"https://foodbanksj.org/donate-time","address":"1501 John Tipton Blvd, Pennsauken, NJ 08110","locationLabel":"1501 John Tipton Blvd, Pennsauken, NJ 08110","hours":"Office Mon-Fri 8:30am-4:30pm","minAge":null,"notes":"Sign up on their volunteer page","primaryAction":{"type":"website","label":"Website","href":"https://foodbanksj.org/donate-time"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18566624884"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-cathedral-kitchen","state":"NJ","city":"Camden","cityGroup":"Camden / South Jersey","place":"Cathedral Kitchen","whatYoudDo":"Set up the dining room and serve meals","phone":"856-964-6771","email":null,"website":"https://cathedralkitchen.org","address":"1514 Federal St, Camden, NJ 08105","locationLabel":"1514 Federal St, Camden, NJ 08105","hours":"Meals Mon-Fri 3pm-5pm, Sat noon-1pm","minAge":"16+","notes":"Book shifts ahead of time","primaryAction":{"type":"website","label":"Website","href":"https://cathedralkitchen.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18569646771"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-new-jersey-211","state":"NJ","city":"Anywhere in NJ","cityGroup":"Statewide","place":"New Jersey 211","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":"https://nj211.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://nj211.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"nj-trenton-area-soup-kitchen","state":"NJ","city":"Trenton","cityGroup":"Trenton / Central Jersey","place":"Trenton Area Soup Kitchen","whatYoudDo":"Serve meals, prep food in the kitchen","phone":"609-695-5456","email":null,"website":"https://trentonsoupkitchen.org","address":"72½ Escher St, Trenton, NJ 08609","locationLabel":"72½ Escher St, Trenton, NJ 08609","hours":null,"minAge":"13+","notes":"They give you a letter confirming your hours","primaryAction":{"type":"website","label":"Website","href":"https://trentonsoupkitchen.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16096955456"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-mercer-street-friends-food-bank","state":"NJ","city":"Ewing","cityGroup":"Trenton / Central Jersey","place":"Mercer Street Friends Food Bank","whatYoudDo":"Sort and box food donations","phone":"609-406-0503","email":"info@mercerstreetfriends.org","website":"https://mercerstreetfriends.org","address":"3 Graphics Dr, Ewing Township, NJ 08628","locationLabel":"3 Graphics Dr, Ewing Township, NJ 08628","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://mercerstreetfriends.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16094060503"},{"type":"email","label":"Email","href":"mailto:info@mercerstreetfriends.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-elijah-s-promise","state":"NJ","city":"New Brunswick","cityGroup":"Trenton / Central Jersey","place":"Elijah's Promise","whatYoudDo":"Help in the community kitchen","phone":null,"email":null,"website":"https://elijahspromise.org","address":"211 Livingston Ave, New Brunswick, NJ 08901","locationLabel":"211 Livingston Ave, New Brunswick, NJ 08901","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://elijahspromise.org"},"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-eva-s-village","state":"NJ","city":"Paterson","cityGroup":"Newark / North Jersey","place":"Eva's Village","whatYoudDo":"Serve meals in the community kitchen","phone":"973-523-6220","email":null,"website":"https://evasvillage.org","address":"393 Main St, Paterson, NJ 07501","locationLabel":"393 Main St, Paterson, NJ 07501","hours":null,"minAge":"15+ (kitchen)","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://evasvillage.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+19735236220"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-the-hoboken-shelter","state":"NJ","city":"Hoboken","cityGroup":"Newark / North Jersey","place":"The Hoboken Shelter","whatYoudDo":"Serve breakfast, lunch or dinner","phone":"201-656-5069","email":null,"website":"https://hobokenshelter.org","address":"300 Bloomfield St, Hoboken, NJ 07030","locationLabel":"300 Bloomfield St, Hoboken, NJ 07030","hours":"Shifts daily: 9am-10am, 11am-3pm, 5pm-8pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://hobokenshelter.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12016565069"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-atlantic-city-rescue-mission","state":"NJ","city":"Atlantic City","cityGroup":"Atlantic City","place":"Atlantic City Rescue Mission","whatYoudDo":"Serve meals and help at the shelter","phone":"609-345-5517 ext. 165","email":null,"website":"https://acrescuemission.org/volunteer-information","address":"2009 Bacharach Blvd, Atlantic City, NJ 08401","locationLabel":"2009 Bacharach Blvd, Atlantic City, NJ 08401","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://acrescuemission.org/volunteer-information"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16093455517,165"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-st-john-s-soup-kitchen","state":"NJ","city":"Newark","cityGroup":"Newark / North Jersey","place":"St. John's Soup Kitchen","whatYoudDo":"Cook, serve and clean at a soup kitchen","phone":"973-623-0822","email":"volunteer@njsoupkitchen.org","website":"https://www.njsk.org","address":"22 Mulberry St, Newark, NJ 07102","locationLabel":"22 Mulberry St, Newark, NJ 07102","hours":"Tue-Sat 7am-1pm","minAge":"16+ with an adult","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://www.njsk.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+19736230822"},{"type":"email","label":"Email","href":"mailto:volunteer@njsoupkitchen.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-toni-s-kitchen","state":"NJ","city":"Montclair","cityGroup":"Newark / North Jersey","place":"Toni's Kitchen","whatYoudDo":"Help serve meals and pack groceries","phone":"973-932-0768","email":"hello@toniskitchen.org","website":"https://toniskitchen.org","address":"73 S Fullerton Ave, Montclair, NJ 07042","locationLabel":"73 S Fullerton Ave, Montclair, NJ 07042","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://toniskitchen.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+19739320768"},{"type":"email","label":"Email","href":"mailto:hello@toniskitchen.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-st-lucy-s-shelter","state":"NJ","city":"Jersey City","cityGroup":"Newark / North Jersey","place":"St. Lucy's Shelter","whatYoudDo":"Help at an emergency shelter","phone":"201-653-3366","email":null,"website":null,"address":"612 Grove St, Jersey City, NJ 07310","locationLabel":"612 Grove St, Jersey City, NJ 07310","hours":null,"minAge":null,"notes":"Call to ask about volunteering","primaryAction":{"type":"call","label":"Call","href":"tel:+12016533366"},"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-center-for-food-action","state":"NJ","city":"Englewood","cityGroup":"Newark / North Jersey","place":"Center for Food Action","whatYoudDo":"Help at the food pantry","phone":"201-569-1804","email":null,"website":"https://cfanj.org/volunteer","address":"192 W Demarest Ave, Englewood, NJ 07631","locationLabel":"192 W Demarest Ave, Englewood, NJ 07631","hours":"Pantry Mon-Fri 9:30am-12:30pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://cfanj.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12015691804"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-habitat-for-humanity-of-greater-newark","state":"NJ","city":"Newark","cityGroup":"Newark / North Jersey","place":"Habitat for Humanity of Greater Newark","whatYoudDo":"Build and repair homes","phone":null,"email":"volunteer@habitatnewark.org","website":"https://habitatnewark.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Build sites change; sign up online","primaryAction":{"type":"website","label":"Website","href":"https://habitatnewark.org"},"secondaryActions":[{"type":"email","label":"Email","href":"mailto:volunteer@habitatnewark.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"nj-market-street-mission","state":"NJ","city":"Morristown","cityGroup":"Morris County","place":"Market Street Mission","whatYoudDo":"Serve meals at a men's shelter, help at the thrift store","phone":"973-538-6337","email":"dmckenna@marketstreet.org","website":"https://www.marketstreet.org/volunteer","address":"9 Market St, Morristown, NJ 07960","locationLabel":"9 Market St, Morristown, NJ 07960","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://www.marketstreet.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+19735386337"},{"type":"email","label":"Email","href":"mailto:dmckenna@marketstreet.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-interfaith-food-pantry-network","state":"NJ","city":"Morris Plains","cityGroup":"Morris County","place":"Interfaith Food Pantry Network","whatYoudDo":"Sort food and help families shop","phone":"973-538-8049","email":"interfaithfoodpantry@mcifp.org","website":"https://mcifp.org","address":"2 Executive Dr, Morris Plains, NJ 07950","locationLabel":"2 Executive Dr, Morris Plains, NJ 07950","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://mcifp.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+19735388049"},{"type":"email","label":"Email","href":"mailto:interfaithfoodpantry@mcifp.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-st-hubert-s-animal-welfare-center","state":"NJ","city":"Madison","cityGroup":"Morris County","place":"St. Hubert's Animal Welfare Center","whatYoudDo":"Help at an animal shelter","phone":null,"email":null,"website":"https://www.sthuberts.org/volunteer","address":"575 Woodland Ave, Madison, NJ 07940","locationLabel":"575 Woodland Ave, Madison, NJ 07940","hours":null,"minAge":"16+ (some roles 18+)","notes":"Ages 15-17 can join the Youth Task Force","primaryAction":{"type":"website","label":"Website","href":"https://www.sthuberts.org/volunteer"},"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-lunch-break","state":"NJ","city":"Red Bank","cityGroup":"Jersey Shore","place":"Lunch Break","whatYoudDo":"Help in the kitchen, food pantry and clothing boutique","phone":"732-747-8577","email":"info@lunchbreak.org","website":"https://lunchbreak.org","address":"121 Drs James Parker Blvd, Red Bank, NJ 07701","locationLabel":"121 Drs James Parker Blvd, Red Bank, NJ 07701","hours":null,"minAge":"16+ with an adult, 17+ alone","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://lunchbreak.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17327478577"},{"type":"email","label":"Email","href":"mailto:info@lunchbreak.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-the-people-s-pantry-fulfill","state":"NJ","city":"Toms River","cityGroup":"Jersey Shore","place":"The People's Pantry (Fulfill)","whatYoudDo":"Help run a large food pantry","phone":"732-731-1400","email":null,"website":"https://fulfillnj.org/peoplespantry/","address":"1769 Hooper Ave, Toms River, NJ 08753","locationLabel":"1769 Hooper Ave, Toms River, NJ 08753","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://fulfillnj.org/peoplespantry/"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17327311400"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"nj-joseph-s-house-of-camden","state":"NJ","city":"Camden","cityGroup":"Camden / South Jersey","place":"Joseph's House of Camden","whatYoudDo":"Serve meals, help with workshops and mentoring","phone":"856-247-1087","email":null,"website":"https://jhoc.org","address":"555 Atlantic Ave, Camden, NJ 08104","locationLabel":"555 Atlantic Ave, Camden, NJ 08104","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://jhoc.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18562471087"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-food-bank-of-delaware-newark","state":"DE","city":"Newark","cityGroup":"Wilmington / Newark","place":"Food Bank of Delaware (Newark)","whatYoudDo":"Sort and pack food, help on the food bank farm","phone":"302-444-8075","email":"volunteer@fbd.org","website":"https://www.fbd.org/get-involved/volunteer","address":"222 Lake Dr, Newark, DE 19702","locationLabel":"222 Lake Dr, Newark, DE 19702","hours":null,"minAge":null,"notes":"Sign up for shifts online","primaryAction":{"type":"website","label":"Website","href":"https://www.fbd.org/get-involved/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13024448075"},{"type":"email","label":"Email","href":"mailto:volunteer@fbd.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-food-bank-of-delaware-milford","state":"DE","city":"Milford","cityGroup":"Dover / Milford","place":"Food Bank of Delaware (Milford)","whatYoudDo":"Sort and pack food","phone":"302-393-2011","email":"volunteerinmilford@fbd.org","website":"https://www.fbd.org/get-involved/volunteer","address":"102 Delaware Veterans Blvd, Milford, DE 19963","locationLabel":"102 Delaware Veterans Blvd, Milford, DE 19963","hours":null,"minAge":null,"notes":"Sign up for shifts online","primaryAction":{"type":"website","label":"Website","href":"https://www.fbd.org/get-involved/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13023932011"},{"type":"email","label":"Email","href":"mailto:volunteerinmilford@fbd.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-sunday-breakfast-mission","state":"DE","city":"Wilmington","cityGroup":"Wilmington / Newark","place":"Sunday Breakfast Mission","whatYoudDo":"Serve meals and help guests at a homeless shelter","phone":"302-652-8314","email":null,"website":"https://sundaybreakfastmission.org","address":"110 N Poplar St, Wilmington, DE 19801","locationLabel":"110 N Poplar St, Wilmington, DE 19801","hours":"Supper every day 6pm-6:30pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://sundaybreakfastmission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13026528314"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-delaware-211","state":"DE","city":"Anywhere in DE","cityGroup":"Statewide","place":"Delaware 211","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":"https://delaware211.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://delaware211.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"de-ronald-mcdonald-house-of-delaware","state":"DE","city":"Wilmington","cityGroup":"Wilmington / Newark","place":"Ronald McDonald House of Delaware","whatYoudDo":"Cook meals and help families with sick kids","phone":"302-428-5340","email":"volunteer@rmhcdelaware.org","website":"https://rmhde.org/volunteer","address":"1901 Rockland Rd, Wilmington, DE 19803","locationLabel":"1901 Rockland Rd, Wilmington, DE 19803","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://rmhde.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13024285340"},{"type":"email","label":"Email","href":"mailto:volunteer@rmhcdelaware.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-brandywine-valley-spca","state":"DE","city":"New Castle","cityGroup":"Wilmington / Newark","place":"Brandywine Valley SPCA","whatYoudDo":"Care for shelter dogs and cats","phone":"302-516-1000","email":null,"website":"https://bvspca.org","address":"290 Churchmans Rd, New Castle, DE 19720","locationLabel":"290 Churchmans Rd, New Castle, DE 19720","hours":null,"minAge":"13+ (8-12 with an adult)","notes":"Four hours a month","primaryAction":{"type":"website","label":"Website","href":"https://bvspca.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13025161000"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-faithful-friends-animal-society","state":"DE","city":"New Castle","cityGroup":"Wilmington / Newark","place":"Faithful Friends Animal Society","whatYoudDo":"Help care for shelter pets","phone":"302-427-8514","email":"info@faithfulfriends.us","website":"https://faithfulfriends.us","address":"165 Airport Rd, New Castle, DE 19720","locationLabel":"165 Airport Rd, New Castle, DE 19720","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://faithfulfriends.us"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13024278514"},{"type":"email","label":"Email","href":"mailto:info@faithfulfriends.us"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-friendship-house","state":"DE","city":"Wilmington","cityGroup":"Wilmington / Newark","place":"Friendship House","whatYoudDo":"Sort clothes at the clothing bank, help with dinners","phone":"302-652-8133","email":"volunteer@friendshiphousede.org","website":"https://friendshiphousede.org","address":"1603 Jessup St, Wilmington, DE 19802","locationLabel":"1603 Jessup St, Wilmington, DE 19802","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://friendshiphousede.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13026528133"},{"type":"email","label":"Email","href":"mailto:volunteer@friendshiphousede.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-dover-interfaith-mission-for-housing","state":"DE","city":"Dover","cityGroup":"Dover / Milford","place":"Dover Interfaith Mission for Housing","whatYoudDo":"Help at a homeless shelter and resource center","phone":"302-736-3600","email":null,"website":"https://doverinterfaithmission.org","address":"684 Forest St, Dover, DE 19904","locationLabel":"684 Forest St, Dover, DE 19904","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://doverinterfaithmission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13027363600"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"de-sussex-county-habitat-for-humanity","state":"DE","city":"Georgetown","cityGroup":"Georgetown / Sussex County","place":"Sussex County Habitat for Humanity","whatYoudDo":"Build and fix homes","phone":null,"email":null,"website":"https://sussexcountyhabitat.org/volunteer","address":"206 Academy St, Georgetown, DE 19947","locationLabel":"206 Academy St, Georgetown, DE 19947","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://sussexcountyhabitat.org/volunteer"},"secondaryActions":[],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-regional-food-bank-of-northeastern-new-york","state":"NY","city":"Latham","cityGroup":"Albany / Capital Region","place":"Regional Food Bank of Northeastern New York","whatYoudDo":"Sort donated food","phone":"518-786-3691","email":"volunteers@regionalfoodbank.net","website":"https://regionalfoodbank.net/volunteer-page","address":"965 Albany Shaker Rd, Latham, NY 12110","locationLabel":"965 Albany Shaker Rd, Latham, NY 12110","hours":"Weekdays; Mon-Thu evenings 5pm-8pm; weekends 9am-3pm","minAge":null,"notes":"Register online before your shift","primaryAction":{"type":"website","label":"Website","href":"https://regionalfoodbank.net/volunteer-page"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15187863691"},{"type":"email","label":"Email","href":"mailto:volunteers@regionalfoodbank.net"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-feedmore-wny","state":"NY","city":"Buffalo","cityGroup":"Buffalo","place":"FeedMore WNY","whatYoudDo":"Sort food in the warehouse, deliver meals","phone":"716-822-2005 ext. 3077","email":"volunteer@feedmorewny.org","website":"https://feedmorewny.org","address":"91 Holt St, Buffalo, NY 14206","locationLabel":"91 Holt St, Buffalo, NY 14206","hours":"Mon-Fri 8am-4pm","minAge":null,"notes":"Kids can volunteer with a parent or guardian","primaryAction":{"type":"website","label":"Website","href":"https://feedmorewny.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17168222005,3077"},{"type":"email","label":"Email","href":"mailto:volunteer@feedmorewny.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-long-island-cares-harry-chapin-food-bank","state":"NY","city":"Hauppauge","cityGroup":"Long Island","place":"Long Island Cares (Harry Chapin Food Bank)","whatYoudDo":"Sort and pack food at the food bank","phone":"631-582-3663","email":"licvolunteer@licares.org","website":"https://licares.org/volunteer","address":"10 Davids Dr, Hauppauge, NY 11788","locationLabel":"10 Davids Dr, Hauppauge, NY 11788","hours":null,"minAge":null,"notes":"Hours don't count for court-ordered service","primaryAction":{"type":"website","label":"Website","href":"https://licares.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16315823663"},{"type":"email","label":"Email","href":"mailto:licvolunteer@licares.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-island-harvest-food-bank","state":"NY","city":"Melville","cityGroup":"Long Island","place":"Island Harvest Food Bank","whatYoudDo":"Sort food, help with food drives","phone":"631-873-4775","email":null,"website":"https://islandharvest.org","address":"126 Spagnoli Rd, Melville, NY 11747","locationLabel":"126 Spagnoli Rd, Melville, NY 11747","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://islandharvest.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16318734775"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-city-harvest","state":"NY","city":"New York City","cityGroup":"New York City","place":"City Harvest","whatYoudDo":"Help at free Mobile Markets and food rescue projects","phone":"646-412-0600","email":null,"website":"https://cityharvest.org/volunteer","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://cityharvest.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16464120600"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"ny-new-york-cares","state":"NY","city":"New York City","cityGroup":"New York City","place":"New York Cares","whatYoudDo":"Pick from one-day projects: tutoring, meals, park cleanups","phone":"212-228-5000","email":null,"website":"https://newyorkcares.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Free orientation before your first project","primaryAction":{"type":"website","label":"Website","href":"https://newyorkcares.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12122285000"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"ny-god-s-love-we-deliver","state":"NY","city":"New York City","cityGroup":"New York City","place":"God's Love We Deliver","whatYoudDo":"Cook and pack meals for people who are very sick, help with deliveries","phone":"212-294-8100","email":null,"website":"https://glwd.org/volunteer","address":"166 Avenue of the Americas, New York, NY 10013","locationLabel":"166 Avenue of the Americas, New York, NY 10013","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://glwd.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12122948100"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-foodlink","state":"NY","city":"Rochester","cityGroup":"Rochester","place":"Foodlink","whatYoudDo":"Sort and inspect food in the warehouse","phone":"585-328-3380","email":null,"website":"https://foodlinkny.org","address":"2011 Mt Read Blvd, Rochester, NY 14615","locationLabel":"2011 Mt Read Blvd, Rochester, NY 14615","hours":"Mon-Fri 9am-noon; Mon-Thu 1pm-4pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://foodlinkny.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15853283380"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-211-new-york","state":"NY","city":"Anywhere in NY","cityGroup":"Statewide","place":"211 New York","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":"https://211nys.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://211nys.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"ny-the-bowery-mission","state":"NY","city":"New York City","cityGroup":"New York City","place":"The Bowery Mission","whatYoudDo":"Serve meals to New Yorkers in need","phone":"212-674-3456","email":"volunteer@bowery.org","website":"https://bowery.org/volunteer","address":"227 Bowery, New York, NY 10002","locationLabel":"227 Bowery, New York, NY 10002","hours":"Dinner shifts 4:30pm-7pm","minAge":"18+","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://bowery.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12126743456"},{"type":"email","label":"Email","href":"mailto:volunteer@bowery.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-holy-apostles-soup-kitchen","state":"NY","city":"New York City","cityGroup":"New York City","place":"Holy Apostles Soup Kitchen","whatYoudDo":"Serve meals and help at the food pantry","phone":"212-924-0167","email":null,"website":"https://holyapostlesnyc.org/get-involved/volunteer","address":"296 9th Ave, New York, NY 10001","locationLabel":"296 9th Ave, New York, NY 10001","hours":"Weekdays from 9am","minAge":"12+ (with an adult)","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://holyapostlesnyc.org/get-involved/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12129240167"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-food-bank-for-new-york-city","state":"NY","city":"Bronx","cityGroup":"New York City","place":"Food Bank For New York City","whatYoudDo":"Repack food at the warehouse, help at pantries","phone":"212-566-7855","email":"volunteer@foodbanknyc.org","website":"https://volunteer.foodbanknyc.org","address":"355 Food Center Dr, Bronx, NY 10474","locationLabel":"355 Food Center Dr, Bronx, NY 10474","hours":null,"minAge":"13+ (5+ with an adult)","notes":"Register online first; no walk-ins","primaryAction":{"type":"website","label":"Website","href":"https://volunteer.foodbanknyc.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12125667855"},{"type":"email","label":"Email","href":"mailto:volunteer@foodbanknyc.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-citymeals-on-wheels","state":"NY","city":"New York City","cityGroup":"New York City","place":"Citymeals on Wheels","whatYoudDo":"Deliver meals to homebound seniors, make friendly calls","phone":"212-687-1234","email":"volunteer@citymeals.org","website":"https://citymeals.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":"Under 17 with an adult","notes":"Apply with 2 references; phone-call volunteers attend an orientation first","primaryAction":{"type":"website","label":"Website","href":"https://citymeals.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12126871234"},{"type":"email","label":"Email","href":"mailto:volunteer@citymeals.org"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"ny-pots-part-of-the-solution","state":"NY","city":"Bronx","cityGroup":"New York City","place":"POTS (Part of the Solution)","whatYoudDo":"Help at the soup kitchen and food pantry","phone":"718-220-4892","email":"information@potsbronx.org","website":"https://potsbronx.org","address":"2759 Webster Ave, Bronx, NY 10458","locationLabel":"2759 Webster Ave, Bronx, NY 10458","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://potsbronx.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17182204892"},{"type":"email","label":"Email","href":"mailto:information@potsbronx.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-masbia-soup-kitchen","state":"NY","city":"Brooklyn","cityGroup":"New York City","place":"Masbia Soup Kitchen","whatYoudDo":"Serve kosher meals as a waiter, help in the kitchen","phone":"718-972-4446","email":null,"website":"https://masbia.org","address":"5402 New Utrecht Ave, Brooklyn, NY 11219","locationLabel":"5402 New Utrecht Ave, Brooklyn, NY 11219","hours":"Sun-Thu 2pm-7pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://masbia.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17189724446"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-xavier-mission","state":"NY","city":"New York City","cityGroup":"New York City","place":"Xavier Mission","whatYoudDo":"Serve Sunday lunch, help at the food pantry and clothing room","phone":"212-627-2100","email":"info@xaviermission.org","website":"https://xaviermission.org","address":"55 W 15th St, New York, NY 10011","locationLabel":"55 W 15th St, New York, NY 10011","hours":"Soup kitchen on Sundays","minAge":"14+ (food pantry)","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://xaviermission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12126272100"},{"type":"email","label":"Email","href":"mailto:info@xaviermission.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-project-hospitality","state":"NY","city":"Staten Island","cityGroup":"New York City","place":"Project Hospitality","whatYoudDo":"Help with meals and homeless services","phone":"718-448-1544 ext. 173","email":null,"website":"https://projecthospitality.org","address":"100 Park Ave, Staten Island, NY 10302","locationLabel":"100 Park Ave, Staten Island, NY 10302","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://projecthospitality.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17184481544,173"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-feeding-westchester","state":"NY","city":"Elmsford","cityGroup":"Westchester","place":"Feeding Westchester","whatYoudDo":"Pack food at the distribution center","phone":"914-923-1100","email":"volunteer@feedingwestchester.org","website":"https://feedingwestchester.org","address":"200 Clearbrook Rd, Elmsford, NY 10523","locationLabel":"200 Clearbrook Rd, Elmsford, NY 10523","hours":null,"minAge":null,"notes":"In-person spots are limited; email first","primaryAction":{"type":"website","label":"Website","href":"https://feedingwestchester.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+19149231100"},{"type":"email","label":"Email","href":"mailto:volunteer@feedingwestchester.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-food-bank-of-central-new-york","state":"NY","city":"Syracuse","cityGroup":"Syracuse","place":"Food Bank of Central New York","whatYoudDo":"Sort and pack food","phone":"315-437-1899","email":null,"website":"https://foodbankcny.org","address":"7066 Interstate Island Rd, Syracuse, NY 13209","locationLabel":"7066 Interstate Island Rd, Syracuse, NY 13209","hours":"Mon-Fri 8am-4:30pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://foodbankcny.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+13154371899"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-capital-city-rescue-mission","state":"NY","city":"Albany","cityGroup":"Albany / Capital Region","place":"Capital City Rescue Mission","whatYoudDo":"Serve meals and help at a shelter","phone":"518-462-0459","email":null,"website":"https://capitalcityrescuemission.com","address":"259 S Pearl St, Albany, NY 12202","locationLabel":"259 S Pearl St, Albany, NY 12202","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://capitalcityrescuemission.com"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15184620459"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-buffalo-city-mission","state":"NY","city":"Buffalo","cityGroup":"Buffalo","place":"Buffalo City Mission","whatYoudDo":"Help at the men's center, women's shelter or thrift store","phone":"716-854-8181","email":null,"website":"https://buffalocitymission.org","address":"100 E Tupper St, Buffalo, NY 14203","locationLabel":"100 E Tupper St, Buffalo, NY 14203","hours":null,"minAge":null,"notes":"Fill out an online application first","primaryAction":{"type":"website","label":"Website","href":"https://buffalocitymission.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17168548181"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-st-joseph-s-house-of-hospitality","state":"NY","city":"Rochester","cityGroup":"Rochester","place":"St. Joseph's House of Hospitality","whatYoudDo":"Serve lunch and help at a men's shelter","phone":"585-232-3262","email":"info@saintjoeshouse.org","website":"https://saintjoeshouse.org","address":"402 South Ave, Rochester, NY 14620","locationLabel":"402 South Ave, Rochester, NY 14620","hours":"Soup kitchen Sun-Fri 9am-12:15pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://saintjoeshouse.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15852323262"},{"type":"email","label":"Email","href":"mailto:info@saintjoeshouse.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-mary-brennan-inn","state":"NY","city":"Hempstead","cityGroup":"Long Island","place":"Mary Brennan INN","whatYoudDo":"Serve meals at Long Island's largest soup kitchen","phone":"516-486-8506","email":"info@the-inn.org","website":"https://the-inn.org","address":"100 Madison Ave, Hempstead, NY 11550","locationLabel":"100 Madison Ave, Hempstead, NY 11550","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://the-inn.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+15164868506"},{"type":"email","label":"Email","href":"mailto:info@the-inn.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ny-food-bank-of-the-southern-tier","state":"NY","city":"Elmira","cityGroup":"Southern Tier / Elmira","place":"Food Bank of the Southern Tier","whatYoudDo":"Sort and pack food","phone":"607-796-6061","email":"volunteer@foodbankst.org","website":"https://foodbankst.org","address":"388 Upper Oakwood Ave, Elmira, NY 14903","locationLabel":"388 Upper Oakwood Ave, Elmira, NY 14903","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://foodbankst.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16077966061"},{"type":"email","label":"Email","href":"mailto:volunteer@foodbankst.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"md-maryland-food-bank","state":"MD","city":"Baltimore","cityGroup":"Baltimore","place":"Maryland Food Bank","whatYoudDo":"Sort and pack food","phone":"410-737-8282","email":null,"website":"https://mdfoodbank.org","address":"2200 Halethorpe Farms Rd, Baltimore, MD 21227","locationLabel":"2200 Halethorpe Farms Rd, Baltimore, MD 21227","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://mdfoodbank.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14107378282"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"md-our-daily-bread-employment-center","state":"MD","city":"Baltimore","cityGroup":"Baltimore","place":"Our Daily Bread Employment Center","whatYoudDo":"Serve hot meals to guests","phone":"667-600-3400","email":null,"website":"https://cc-md.org/odbec","address":"725 Fallsway, Baltimore, MD 21202","locationLabel":"725 Fallsway, Baltimore, MD 21202","hours":null,"minAge":"14+","notes":"Up to 25 volunteers per shift","primaryAction":{"type":"website","label":"Website","href":"https://cc-md.org/odbec"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16676003400"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"md-moveable-feast","state":"MD","city":"Baltimore","cityGroup":"Baltimore","place":"Moveable Feast","whatYoudDo":"Cook in the kitchen, deliver meals","phone":"410-327-3420","email":null,"website":"https://mfeast.org/volunteer","address":"901 N Milton Ave, Baltimore, MD 21205","locationLabel":"901 N Milton Ave, Baltimore, MD 21205","hours":"Mon-Fri 8am-4:30pm","minAge":"16+ (kitchen)","notes":"Short online orientation first","primaryAction":{"type":"website","label":"Website","href":"https://mfeast.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14103273420"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"md-maryland-211","state":"MD","city":"Anywhere in MD","cityGroup":"Statewide","place":"Maryland 211","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":"https://211md.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://211md.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"md-paul-s-place","state":"MD","city":"Baltimore","cityGroup":"Baltimore","place":"Paul's Place","whatYoudDo":"Help with hot lunch, tutoring and outreach","phone":"410-625-0775","email":null,"website":"https://paulsplaceoutreach.org","address":"1118 Ward St, Baltimore, MD 21230","locationLabel":"1118 Ward St, Baltimore, MD 21230","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://paulsplaceoutreach.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+14106250775"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"dc-capital-area-food-bank","state":"DC","city":"Washington","cityGroup":"Washington, D.C.","place":"Capital Area Food Bank","whatYoudDo":"Sort and pack food","phone":"202-644-9800","email":null,"website":"https://capitalareafoodbank.org/volunteer","address":"4900 Puerto Rico Ave NE, Washington, DC 20017","locationLabel":"4900 Puerto Rico Ave NE, Washington, DC 20017","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://capitalareafoodbank.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12026449800"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"dc-dc-central-kitchen","state":"DC","city":"Washington","cityGroup":"Washington, D.C.","place":"DC Central Kitchen","whatYoudDo":"Chop, prep and pack meals","phone":"202-234-0707","email":"volunteer@dccentralkitchen.org","website":"https://dccentralkitchen.org/volunteer","address":"2121 First St SW, Washington, DC 20024","locationLabel":"2121 First St SW, Washington, DC 20024","hours":"Mornings from 9am every day; weekday evenings 6pm-8pm","minAge":"12+","notes":"Wear long pants and closed-toe shoes","primaryAction":{"type":"website","label":"Website","href":"https://dccentralkitchen.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12022340707"},{"type":"email","label":"Email","href":"mailto:volunteer@dccentralkitchen.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"dc-martha-s-table","state":"DC","city":"Washington","cityGroup":"Washington, D.C.","place":"Martha's Table","whatYoudDo":"Help shoppers and restock at free grocery markets","phone":"202-328-6608","email":null,"website":"https://marthastable.org/volunteer","address":"2375 Elvans Rd SE, Washington, DC 20020","locationLabel":"2375 Elvans Rd SE, Washington, DC 20020","hours":"Market Mon-Fri 11am-4pm","minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://marthastable.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12023286608"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"dc-miriam-s-kitchen","state":"DC","city":"Washington","cityGroup":"Washington, D.C.","place":"Miriam's Kitchen","whatYoudDo":"Cook and serve meals","phone":"202-452-8926","email":"volunteer@miriamskitchen.org","website":"https://miriamskitchen.org/get-involved/volunteer","address":"2401 Virginia Ave NW, Washington, DC 20037","locationLabel":"2401 Virginia Ave NW, Washington, DC 20037","hours":"Weekdays only","minAge":null,"notes":"Orientation first","primaryAction":{"type":"website","label":"Website","href":"https://miriamskitchen.org/get-involved/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12024528926"},{"type":"email","label":"Email","href":"mailto:volunteer@miriamskitchen.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"dc-some-so-others-might-eat","state":"DC","city":"Washington","cityGroup":"Washington, D.C.","place":"SOME (So Others Might Eat)","whatYoudDo":"Serve meals and help at the food pantry","phone":"202-797-8806","email":"volunteer@some.org","website":"https://some.org","address":"71 O St NW, Washington, DC 20001","locationLabel":"71 O St NW, Washington, DC 20001","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://some.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+12027978806"},{"type":"email","label":"Email","href":"mailto:volunteer@some.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"va-foodbank-of-southeastern-virginia-and-the-eastern-shore","state":"VA","city":"Norfolk","cityGroup":"Norfolk / Hampton Roads","place":"Foodbank of Southeastern Virginia and the Eastern Shore","whatYoudDo":"Sort and pack food","phone":"757-627-6599","email":null,"website":"https://foodbankonline.org","address":"800 Tidewater Dr, Norfolk, VA 23504","locationLabel":"800 Tidewater Dr, Norfolk, VA 23504","hours":null,"minAge":null,"notes":"Register online before every shift","primaryAction":{"type":"website","label":"Website","href":"https://foodbankonline.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+17576276599"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"va-feed-more","state":"VA","city":"Richmond","cityGroup":"Richmond","place":"Feed More","whatYoudDo":"Food bank warehouse, community kitchen, Meals on Wheels","phone":"804-521-2500","email":"volunteer@feedmore.org","website":"https://feedmore.org","address":"8020 Villa Park Dr, Richmond, VA 23228","locationLabel":"8020 Villa Park Dr, Richmond, VA 23228","hours":null,"minAge":null,"notes":"Age rules vary by job","primaryAction":{"type":"website","label":"Website","href":"https://feedmore.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18045212500"},{"type":"email","label":"Email","href":"mailto:volunteer@feedmore.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"va-richmond-spca","state":"VA","city":"Richmond","cityGroup":"Richmond","place":"Richmond SPCA","whatYoudDo":"Help care for shelter animals","phone":"804-643-6785","email":null,"website":"https://richmondspca.org","address":"2519 Hermitage Rd, Richmond, VA 23220","locationLabel":"2519 Hermitage Rd, Richmond, VA 23220","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://richmondspca.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+18046436785"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"va-virginia-211","state":"VA","city":"Anywhere in VA","cityGroup":"Statewide","place":"Virginia 211","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":"https://211virginia.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://211virginia.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"ma-greater-boston-food-bank","state":"MA","city":"Boston","cityGroup":"Boston","place":"Greater Boston Food Bank","whatYoudDo":"Sort and pack food","phone":"617-427-5200","email":null,"website":"https://gbfb.org/volunteer","address":"70 South Bay Ave, Boston, MA 02118","locationLabel":"70 South Bay Ave, Boston, MA 02118","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://gbfb.org/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16174275200"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ma-community-servings","state":"MA","city":"Boston","cityGroup":"Boston","place":"Community Servings","whatYoudDo":"Prep and pack meals for people who are very sick","phone":"617-522-7777","email":null,"website":"https://servings.org","address":"179 Amory St, Jamaica Plain, MA 02130","locationLabel":"179 Amory St, Jamaica Plain, MA 02130","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://servings.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16175227777"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ma-rosie-s-place","state":"MA","city":"Boston","cityGroup":"Boston","place":"Rosie's Place","whatYoudDo":"Serve meals and help guests at a women's shelter","phone":"617-442-9322","email":null,"website":"https://rosiesplace.org","address":"889 Harrison Ave, Boston, MA 02118","locationLabel":"889 Harrison Ave, Boston, MA 02118","hours":null,"minAge":null,"notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://rosiesplace.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16174429322"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}},{"id":"ma-mass-211","state":"MA","city":"Anywhere in MA","cityGroup":"Statewide","place":"Mass 211","whatYoudDo":"Find more volunteer spots and help near you","phone":"Dial 2-1-1","email":null,"website":"https://mass211.org","address":null,"locationLabel":"Multiple Locations / Mobile","hours":null,"minAge":null,"notes":"Use this to find places not on this list","primaryAction":{"type":"website","label":"Website","href":"https://mass211.org"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:211"}],"checkIn":{"mode":"manual_photo","fallback":null}},{"id":"ma-pine-street-inn","state":"MA","city":"Boston","cityGroup":"Boston","place":"Pine Street Inn","whatYoudDo":"Prep food and serve meals at a shelter","phone":"617-892-9184","email":"volunteer@pinestreetinn.org","website":"https://pinestreetinn.org/get-involved/volunteer","address":"444 Harrison Ave, Boston, MA 02118","locationLabel":"444 Harrison Ave, Boston, MA 02118","hours":null,"minAge":"18+","notes":null,"primaryAction":{"type":"website","label":"Website","href":"https://pinestreetinn.org/get-involved/volunteer"},"secondaryActions":[{"type":"call","label":"Call","href":"tel:+16178929184"},{"type":"email","label":"Email","href":"mailto:volunteer@pinestreetinn.org"}],"checkIn":{"mode":"gps","fallback":"manual_photo"}}]};
+(function () {
+  'use strict';
+
+  /* ---------- helpers ---------- */
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const todayISO = () => new Date().toLocaleDateString('en-CA');
+  const fmtHrs = (h) => { const r = Math.round(h * 100) / 100; return Number.isInteger(Math.round(r * 100) / 10) ? r.toFixed(1) : r.toFixed(2); };
+  const STORE_KEY = 'servehub_state_v3';
+  const BASE_PLACES = SERVEHUB_DATA.places;
+  const ALL_STATES = SERVEHUB_DATA.filters.states.slice(1);
+  const POPULAR = ['Pittsburgh', 'Philadelphia', 'New York City', 'Washington, D.C.', 'Baltimore', 'Boston'];
+
+  const ICON = {
+    pin: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    clock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    target: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>',
+    dot: '<svg width="8" height="8" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>'
+  };
+
+  /* ---------- state ---------- */
+  function seedState() {
+    const now = Date.now();
+    return {
+      selectedState: 'All States',
+      selectedCity: 'All Cities',
+      search: '',
+      chips: [],
+      saved: [],
+      customPlaces: [],
+      activeShift: null,
+      logs: [],
+      goal: { enabled: false, title: 'Community Service Target', target: 40 },
+      profileName: ''
+    };
+  }
+
+  let S;
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) { S = Object.assign(seedState(), JSON.parse(raw)); return; }
+    } catch (e) { /* storage unavailable */ }
+    S = seedState();
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); return true; }
+    catch (e) { return false; }
+  }
+
+  const places = () => BASE_PLACES.concat(S.customPlaces);
+  const placeById = (id) => places().find((p) => p.id === id);
+  const placeByName = (name) => places().find((p) => p.place.toLowerCase() === String(name).trim().toLowerCase());
+
+  /* ---------- toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  /* ---------- modals ---------- */
+  window.closeModal = function (id) {
+    $(id).classList.remove('open');
+    if (id === 'transcriptModal') document.body.classList.remove('print-log');
+  };
+  function openModal(id) { $(id).classList.add('open'); }
+  document.querySelectorAll('.modal-backdrop').forEach((m) => {
+    m.addEventListener('click', (e) => { if (e.target === m) closeModal(m.id); });
+  });
+
+  /* ---------- tabs ---------- */
+  let currentTab = 'discover';
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === 'tab-' + tab));
+    $('discoverFilters').style.display = tab === 'discover' ? '' : 'none';
+    window.scrollTo(0, 0);
+    renderAll();
+  }
+  document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  /* ---------- filters ---------- */
+  function citiesFor(state) {
+    const list = [];
+    const push = (c) => { if (c && !list.includes(c)) list.push(c); };
+    if (state === 'All States') {
+      POPULAR.forEach(push);
+      places().forEach((p) => { if (p.cityGroup !== 'Statewide') push(p.cityGroup); });
+    } else {
+      (SERVEHUB_DATA.filters.citiesByState[state] || []).forEach(push);
+      S.customPlaces.filter((p) => p.state === state).forEach((p) => push(p.cityGroup));
+      if (list.includes('Statewide')) { list.splice(list.indexOf('Statewide'), 1); list.push('Statewide'); }
+    }
+    return list;
+  }
+
+  function ageNum(minAge) {
+    const m = String(minAge || '').match(/(\d+)\+/);
+    return m ? parseInt(m[1], 10) : null;
+  }
+  function allowsUnder18(p) {
+    if (!p.minAge) return true;
+    if (/under 18/i.test(p.minAge)) return true;
+    const n = ageNum(p.minAge);
+    return n !== null && n < 18;
+  }
+  function adultOnly(p) { return !!p.minAge && /^\s*18\+/.test(p.minAge); }
+
+  function filteredPlaces() {
+    const q = S.search.trim().toLowerCase();
+    return places().filter((p) => {
+      if (S.selectedState !== 'All States' && p.state !== S.selectedState) return false;
+      if (S.selectedCity !== 'All Cities' && p.cityGroup !== S.selectedCity) return false;
+      if (S.chips.includes('gps') && p.checkIn.mode !== 'gps') return false;
+      if (S.chips.includes('allAges') && !allowsUnder18(p)) return false;
+      if (S.chips.includes('adult18') && !adultOnly(p)) return false;
+      if (S.chips.includes('saved') && !S.saved.includes(p.id)) return false;
+      if (q) {
+        const hay = [p.place, p.city, p.cityGroup, p.state, p.whatYoudDo, p.notes, p.locationLabel, p.hours].join(' ').toLowerCase();
+        if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
+      }
+      return true;
+    });
+  }
+
+  /* ---------- discover ---------- */
+  function renderStateSelect() {
+    const sel = $('stateSelect');
+    sel.innerHTML = SERVEHUB_DATA.filters.states.map((s) => `<option value="${esc(s)}"${s === S.selectedState ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  }
+
+  function renderCityPills() {
+    const cities = ['All Cities'].concat(citiesFor(S.selectedState));
+    if (!cities.includes(S.selectedCity)) S.selectedCity = 'All Cities';
+    $('cityPills').innerHTML = cities.map((c) => `<button class="chip${c === S.selectedCity ? ' active' : ''}" data-city="${esc(c)}">${esc(c)}</button>`).join('');
+  }
+
+  function renderChips() {
+    document.querySelectorAll('#quickChips .chip').forEach((c) => c.classList.toggle('emerald-active', S.chips.includes(c.dataset.chip)));
+  }
+
+  function actionLink(a, cls) {
+    const ext = a.type === 'website' ? ' target="_blank" rel="noopener"' : '';
+    const label = a.type === 'website' ? a.label + ' ↗' : a.label;
+    return `<a class="${cls}" href="${esc(a.href)}"${ext} data-stop="1">${esc(label)}</a>`;
+  }
+
+  function modeTag(p) {
+    return p.checkIn.mode === 'gps'
+      ? `<span class="mode-tag gps">${ICON.target} GPS Check-In</span>`
+      : `<span class="mode-tag">${ICON.dot} Mobile / Multi-Site</span>`;
+  }
+
+  function placeCard(p) {
+    const saved = S.saved.includes(p.id);
+    const actions = [];
+    if (p.primaryAction) actions.push(actionLink(p.primaryAction, 'btn-primary-sm'));
+    p.secondaryActions.forEach((a) => actions.push(actionLink(a, 'btn-secondary-sm')));
+    if (!actions.length) actions.push('<span style="font-size:11.5px;color:var(--muted);font-weight:600;">No contact listed — tap for details</span>');
+    return `
+      <article class="place-card" data-id="${esc(p.id)}">
+        <div class="card-top">
+          <span class="loc-pill">${esc(p.state)} • ${esc(p.city)}</span>
+          ${p.custom ? '<span class="mini-tag">Added by you</span>' : modeTag(p)}
+        </div>
+        <div class="place-title">${esc(p.place)}</div>
+        <div class="place-desc">${esc(p.whatYoudDo)}</div>
+        <div class="meta-line">${ICON.pin}<span>${esc(p.locationLabel)}</span></div>
+        ${p.hours ? `<div class="meta-line">${ICON.clock}<span>${esc(p.hours)}</span></div>` : ''}
+        ${ageNum(p.minAge) >= 18 ? `<div class="tag-row"><span class="age-badge">Age: ${esc(p.minAge)}</span></div>` : ''}
+        <div class="card-actions">
+          ${actions.join('')}
+          <button class="btn-save-sm${saved ? ' saved' : ''}" data-save="${esc(p.id)}">${saved ? 'Saved ✓' : '+ Save'}</button>
+        </div>
+      </article>`;
+  }
+
+  function renderDiscover() {
+    renderCityPills();
+    renderChips();
+    const list = filteredPlaces();
+    $('feedCountLabel').textContent = `Showing ${list.length} ${list.length === 1 ? 'place' : 'places'}`;
+    $('placesFeed').innerHTML = list.length
+      ? list.map(placeCard).join('')
+      : `<div class="empty-card"><b>No places match these filters.</b><br>Try another city, clear a chip, or tap <b>+ Add Place</b> to add one you know.</div>`;
+  }
+
+  function renderHeader() {
+    const all = places();
+    const states = new Set(all.map((p) => p.state));
+    $('headerSub').textContent = S.selectedState === 'All States'
+      ? `${all.length} places across ${states.size} states`
+      : `${all.filter((p) => p.state === S.selectedState).length} places in ${S.selectedState}`;
+    const bs = $('bannerSub');
+    if (bs) bs.textContent = `${all.length} real volunteer places across ${states.size} states (${ALL_STATES.join(', ')}) • No supervisor sign-up needed`;
+    const badge = $('navSavedBadge');
+    badge.textContent = S.saved.length;
+    badge.style.display = S.saved.length ? '' : 'none';
+  }
+
+  $('stateSelect').addEventListener('change', (e) => {
+    S.selectedState = e.target.value;
+    S.selectedCity = 'All Cities';
+    save();
+    if (currentTab !== 'discover') switchTab('discover'); else renderAll();
+  });
+  $('cityPills').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-city]');
+    if (!b) return;
+    S.selectedCity = b.dataset.city;
+    save();
+    renderAll();
+  });
+  $('quickChips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-chip]');
+    if (!b) return;
+    const c = b.dataset.chip;
+    if (S.chips.includes(c)) S.chips = S.chips.filter((x) => x !== c);
+    else {
+      S.chips.push(c);
+      if (c === 'allAges') S.chips = S.chips.filter((x) => x !== 'adult18');
+      if (c === 'adult18') S.chips = S.chips.filter((x) => x !== 'allAges');
+    }
+    save();
+    renderAll();
+  });
+  let searchTimer;
+  $('searchInput').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { S.search = e.target.value; renderDiscover(); }, 120);
+  });
+
+  function toggleSave(id) {
+    if (S.saved.includes(id)) { S.saved = S.saved.filter((x) => x !== id); toast('Removed from Saved Places'); }
+    else { S.saved.push(id); toast('Saved to your Track plan'); }
+    save();
+    renderAll();
+  }
+
+  $('placesFeed').addEventListener('click', (e) => {
+    const sv = e.target.closest('[data-save]');
+    if (sv) { e.stopPropagation(); toggleSave(sv.dataset.save); return; }
+    if (e.target.closest('[data-stop]')) return;
+    const card = e.target.closest('.place-card');
+    if (card) openDetail(card.dataset.id);
+  });
+
+  /* ---------- detail modal ---------- */
+  function shareText(p) {
+    const link = p.website || '';
+    return `Want to volunteer with me at ${p.place} (${p.city}, ${p.state})? ${p.whatYoudDo}.${p.hours ? ' Hours: ' + p.hours + '.' : ''}${link ? ' ' + link : ''} — found on ServeHub`;
+  }
+
+  async function sharePlace(p) {
+    const text = shareText(p);
+    try {
+      if (navigator.share) { await navigator.share({ title: p.place, text }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    copyText(text, 'Invite copied — paste it in your group chat');
+  }
+
+  function copyText(text, okMsg) {
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      toast(ok ? okMsg : 'Could not copy on this device');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback);
+    } else fallback();
+  }
+
+  function row(k, v) { return v ? `<div class="detail-row"><div class="detail-key">${k}</div><div class="detail-val">${v}</div></div>` : ''; }
+
+  function openDetail(id) {
+    const p = placeById(id);
+    if (!p) return;
+    const saved = S.saved.includes(p.id);
+    const callAct = [p.primaryAction].concat(p.secondaryActions).find((a) => a && a.type === 'call');
+    const emailAct = [p.primaryAction].concat(p.secondaryActions).find((a) => a && a.type === 'email');
+    const mapsUrl = p.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.address) : '';
+    const isGps = p.checkIn.mode === 'gps';
+    $('detailModalBody').innerHTML = `
+      <div class="modal-head">
+        <span class="loc-pill">${esc(p.state)} • ${esc(p.cityGroup === 'Statewide' ? 'Statewide' : p.city)}</span>
+        <button class="icon-btn" onclick="closeModal('detailModal')" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-title" style="margin-bottom:4px;">${esc(p.place)}</div>
+      <div style="margin-bottom:10px;">${modeTag(p)}</div>
+      <div>
+        ${row("What you'd do", esc(p.whatYoudDo))}
+        ${row('Location', esc(p.locationLabel) + (mapsUrl ? ` · <a href="${mapsUrl}" target="_blank" rel="noopener">Directions ↗</a>` : ''))}
+        ${row('Hours', esc(p.hours))}
+        ${row('Min age', ageNum(p.minAge) >= 18 ? `<span class="age-badge">${esc(p.minAge)}</span>` : '')}
+        ${row('Phone', p.phone ? (callAct ? `<a href="${esc(callAct.href)}">${esc(p.phone)}</a>` : esc(p.phone)) : '')}
+        ${row('Email', p.email && emailAct ? `<a href="${esc(emailAct.href)}">${esc(p.email)}</a>` : '')}
+        ${row('Website', p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website.replace(/^https?:\/\//, ''))} ↗</a>` : '')}
+        ${row('Before you go', esc(p.notes))}
+        ${row('Check-in', isGps ? 'GPS check-in at the address, with photo proof as a backup' : 'No fixed address — log hours with photo proof or a supervisor contact')}
+      </div>
+      ${!p.primaryAction ? '<div class="empty-card" style="margin-top:8px;">No phone, email or website listed yet. Ask a friend who volunteers there, or check 211.</div>' : ''}
+      <div class="btn-grid">
+        ${p.primaryAction ? actionLink(p.primaryAction, 'btn-primary-sm') : ''}
+        ${p.secondaryActions.map((a) => actionLink(a, 'btn-secondary-sm')).join('')}
+      </div>
+      <div class="btn-grid">
+        <button class="btn-primary-sm" id="dStart">${isGps ? 'Start GPS Shift' : 'Log Hours Here'}</button>
+        <button class="btn-save-sm${saved ? ' saved' : ''}" id="dSave" style="margin-left:0;justify-content:center;display:inline-flex;padding:10px;">${saved ? 'Saved ✓' : '+ Save to Plan'}</button>
+        <button class="btn-secondary-sm" id="dShare">Invite Friends / Group</button>
+        <a class="btn-secondary-sm" id="dSms" href="sms:?&body=${encodeURIComponent(shareText(p))}">Text an Invite</a>
+      </div>`;
+    $('dSave').onclick = () => { toggleSave(p.id); openDetail(p.id); };
+    $('dShare').onclick = () => sharePlace(p);
+    $('dStart').onclick = () => {
+      closeModal('detailModal');
+      if (isGps) startShift(p.id); else openManualLog(p.place);
+    };
+    openModal('detailModal');
+  }
+
+  /* ---------- add place ---------- */
+  $('openAddPlaceBtn').addEventListener('click', () => {
+    $('addPlaceForm').reset();
+    if (S.selectedState !== 'All States') $('newPlaceState').value = S.selectedState;
+    openModal('addPlaceModal');
+  });
+  function normalizeUrl(u) {
+    u = u.trim();
+    if (!u) return null;
+    return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+  }
+  function telHref(phone) {
+    const d = phone.replace(/[^\d]/g, '');
+    if (d === '211') return 'tel:211';
+    if (d.length === 10) return 'tel:+1' + d;
+    if (d.length === 11 && d[0] === '1') return 'tel:+' + d;
+    return 'tel:' + d;
+  }
+  $('addPlaceForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('newPlaceName').value.trim();
+    const state = $('newPlaceState').value;
+    const city = $('newPlaceCity').value.trim();
+    const task = $('newPlaceTask').value.trim();
+    if (!name || !city || !task) return;
+    const address = $('newPlaceAddress').value.trim() || null;
+    const web = normalizeUrl($('newPlaceWeb').value);
+    const phone = $('newPlacePhone').value.trim() || null;
+    const acts = [];
+    if (web) acts.push({ type: 'website', label: 'Website', href: web });
+    if (phone) acts.push({ type: 'call', label: 'Call', href: telHref(phone) });
+    const p = {
+      id: 'custom-' + Date.now(), state, city, cityGroup: city, place: name, whatYoudDo: task,
+      phone, email: null, website: web, address, locationLabel: address || 'Multiple Locations / Mobile',
+      hours: null, minAge: null, notes: $('newPlaceNotes').value.trim() || null,
+      primaryAction: acts[0] || null, secondaryActions: acts.slice(1),
+      checkIn: address ? { mode: 'gps', fallback: 'manual_photo' } : { mode: 'manual_photo', fallback: null },
+      custom: true
+    };
+    S.customPlaces.push(p);
+    S.selectedState = state;
+    S.selectedCity = city;
+    S.search = ''; $('searchInput').value = '';
+    S.chips = [];
+    save();
+    closeModal('addPlaceModal');
+    renderStateSelect();
+    switchTab('discover');
+    toast('Added to the ServeHub directory');
+  });
+
+  /* ---------- live shift ---------- */
+  let tick;
+  function startShift(placeId) {
+    const p = placeById(placeId);
+    if (!p) return;
+    if (S.activeShift) { toast('End your current shift first'); switchTab('track'); return; }
+    S.activeShift = { placeId: p.id, org: p.place, location: p.locationLabel, start: Date.now(), gps: false, checking: true };
+    if (!S.saved.includes(p.id)) S.saved.push(p.id);
+    save();
+    switchTab('track');
+    toast('Checking your location…');
+    const done = (gps, coords) => {
+      if (!S.activeShift || S.activeShift.placeId !== p.id) return;
+      S.activeShift.gps = gps;
+      S.activeShift.checking = false;
+      if (coords) S.activeShift.coords = coords;
+      save();
+      renderAll();
+      toast(gps ? 'Checked in — GPS location captured' : 'GPS unavailable — add a photo when you end');
+    };
+    if (!navigator.geolocation) { done(false); return; }
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => done(true, { lat: +pos.coords.latitude.toFixed(5), lng: +pos.coords.longitude.toFixed(5), acc: Math.round(pos.coords.accuracy) }),
+        () => done(false),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    } catch (e) { done(false); }
+  }
+
+  function elapsedMs() { return S.activeShift ? Date.now() - S.activeShift.start : 0; }
+  function clockParts(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return { h: String(h).padStart(2, '0'), m: String(m).padStart(2, '0'), s: String(s).padStart(2, '0') };
+  }
+
+  function renderActiveShift() {
+    const box = $('activeShiftContainer');
+    const a = S.activeShift;
+    clearInterval(tick);
+    if (!a) {
+      box.innerHTML = `<div class="empty-card"><b>No shift running.</b><br>Tap <b>Start GPS</b> on a saved place when you arrive, or log past hours below.</div>`;
+      return;
+    }
+    const status = a.checking ? 'Checking location…' : (a.gps ? 'GPS Location Verified' : 'Photo Proof Mode');
+    const c = clockParts(elapsedMs());
+    box.innerHTML = `
+      <div class="live-timer-card">
+        <div class="timer-top"><span>● ${status}</span><span>Active Shift</span></div>
+        <div class="timer-place">${esc(a.org)}</div>
+        <div class="timer-sub">${esc(a.location)}</div>
+        <div class="timer-clock" id="timerClock">${c.h}h ${c.m}m<small>${c.s}s</small></div>
+        <div class="timer-btns">
+                    <button class="btn-white" id="endShiftBtn">End &amp; Save Shift</button>
+        </div>
+      </div>`;
+    $('endShiftBtn').onclick = endShift;
+    tick = setInterval(() => {
+      const el = $('timerClock');
+      if (!el || !S.activeShift) { clearInterval(tick); return; }
+      const k = clockParts(elapsedMs());
+      el.innerHTML = `${k.h}h ${k.m}m<small>${k.s}s</small>`;
+    }, 1000);
+  }
+
+  function endShift() {
+    const a = S.activeShift;
+    if (!a) return;
+    const hrs = Math.max(0.25, Math.round((elapsedMs() / 3600000) * 4) / 4);
+    S.logs.unshift({
+      id: 'log-' + Date.now(), placeId: a.placeId, org: a.org, date: todayISO(), hours: hrs,
+      notes: 'Live shift check-in (' + clockParts(elapsedMs()).h + 'h ' + clockParts(elapsedMs()).m + 'm on the clock).',
+      gps: !!a.gps, coords: a.coords || null, photo: null, supName: '', supContact: ''
+    });
+    S.activeShift = null;
+    save();
+    renderAll();
+    toast(`Saved ${fmtHrs(hrs)} hrs to your log`);
+  }
+
+  /* ---------- track lists ---------- */
+  function renderSaved() {
+    const list = S.saved.map(placeById).filter(Boolean);
+    $('savedCountLabel').textContent = list.length;
+    $('savedPlacesList').innerHTML = list.length ? list.map((p) => {
+      const gps = p.checkIn.mode === 'gps';
+      const active = S.activeShift && S.activeShift.placeId === p.id;
+      const sub = `${p.state} • ${gps ? esc(p.city) + ' • GPS check-in' : 'Multiple Locations • Mobile'}`;
+      const btn = active
+        ? '<span class="log-hrs">On shift</span>'
+        : gps
+          ? `<button class="btn-primary-sm" data-start="${esc(p.id)}">Start GPS</button>`
+          : `<button class="btn-secondary-sm" data-log="${esc(p.place)}">Log Shift</button>`;
+      return `<div class="saved-plan-card">
+          <div class="saved-plan-info" data-open="${esc(p.id)}" style="cursor:pointer;">
+            <div class="saved-plan-name">${esc(p.place)}</div>
+            <div class="saved-plan-sub">${sub}</div>
+          </div>${btn}</div>`;
+    }).join('') : `<div class="empty-card"><b>No saved places yet.</b><br>Tap <b>+ Save</b> on any place in Discover to build your plan.</div>`;
+  }
+  $('savedPlacesList').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-start]');
+    if (s) { startShift(s.dataset.start); return; }
+    const l = e.target.closest('[data-log]');
+    if (l) { openManualLog(l.dataset.log); return; }
+    const o = e.target.closest('[data-open]');
+    if (o) openDetail(o.dataset.open);
+  });
+
+  const sortedLogs = () => S.logs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const totalHours = () => S.logs.reduce((t, l) => t + (+l.hours || 0), 0);
+  const hasProof = (l) => l.gps || l.photo || l.supName || l.supContact;
+
+  function proofBadges(l) {
+    const b = [];
+    if (l.gps) b.push('<span class="proof-badge">GPS Verified</span>');
+    if (l.photo) b.push('<span class="proof-badge photo">Photo Proof</span>');
+    if (l.supName || l.supContact) b.push('<span class="proof-badge contact">Contact Listed</span>');
+    if (!b.length) b.push('<span class="proof-badge" style="background:var(--surface-alt);color:var(--muted);">Self-Reported</span>');
+    return b.join('');
+  }
+
+  let pendingDelete = null;
+  function renderLogs() {
+    $('totalTrackedHrsLabel').textContent = fmtHrs(totalHours()) + ' hrs';
+    const logs = sortedLogs();
+    $('shiftHistoryList').innerHTML = logs.length ? logs.map((l) => `
+      <div class="log-card">
+        <div class="log-top"><div class="log-org">${esc(l.org)}</div><div class="log-hrs">${fmtHrs(+l.hours)} hrs</div></div>
+        <div class="log-date">${esc(l.date)}${l.supName ? ' • Supervisor: ' + esc(l.supName) : ''}${l.supContact ? ' • ' + esc(l.supContact) : ''}</div>
+        ${l.notes ? `<div class="log-notes">${esc(l.notes)}</div>` : ''}
+        ${l.photo && l.photo !== 'demo' && l.photo !== true ? `<img class="log-photo" src="${l.photo}" alt="Photo proof for ${esc(l.org)}">` : ''}
+        <div class="proof-badges">${proofBadges(l)}<button class="log-remove${pendingDelete === l.id ? ' confirm' : ''}" data-del="${esc(l.id)}">${pendingDelete === l.id ? 'Tap to delete' : 'Remove'}</button></div>
+      </div>`).join('') : `<div class="empty-card"><b>No hours logged yet.</b><br>Finish a live shift or tap <b>+ Log Past Hours</b>.</div>`;
+  }
+  $('shiftHistoryList').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-del]');
+    if (!d) return;
+    const id = d.dataset.del;
+    if (pendingDelete === id) {
+      S.logs = S.logs.filter((l) => l.id !== id);
+      pendingDelete = null;
+      save();
+      renderAll();
+      toast('Shift removed');
+    } else {
+      pendingDelete = id;
+      renderLogs();
+      setTimeout(() => { if (pendingDelete === id) { pendingDelete = null; renderLogs(); } }, 3500);
+    }
+  });
+
+  /* ---------- manual log ---------- */
+  let pendingPhoto = null;
+  function resetPhoto() {
+    pendingPhoto = null;
+    $('logPhotoInput').value = '';
+    $('photoPreview').classList.remove('show');
+    $('photoPickLabel').textContent = 'Attach Photo Proof (Sign-in sheet / on-site photo)';
+  }
+  function openManualLog(orgName) {
+    $('manualLogForm').reset();
+    resetPhoto();
+    $('orgDatalist').innerHTML = places().map((p) => `<option value="${esc(p.place)}"></option>`).join('');
+    $('logOrgInput').value = orgName || '';
+    $('logDateInput').value = todayISO();
+    $('logDateInput').max = todayISO();
+    $('logHoursInput').value = 3;
+    openModal('manualLogModal');
+  }
+  $('openManualLogBtn').addEventListener('click', () => openManualLog(''));
+  $('photoRemoveBtn').addEventListener('click', resetPhoto);
+  $('logPhotoInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 480;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        pendingPhoto = c.toDataURL('image/jpeg', 0.6);
+        $('photoPreviewImg').src = pendingPhoto;
+        $('photoPreview').classList.add('show');
+        $('photoPickLabel').textContent = 'Change photo';
+      };
+      img.onerror = () => toast('That file could not be read as a photo');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  $('manualLogForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const org = $('logOrgInput').value.trim();
+    const hours = parseFloat($('logHoursInput').value);
+    const date = $('logDateInput').value;
+    if (!org || !date || !(hours > 0)) return;
+    const p = placeByName(org);
+    const entry = {
+      id: 'log-' + Date.now(), placeId: p ? p.id : null, org: p ? p.place : org, date, hours: Math.round(hours * 4) / 4,
+      notes: $('logNotesInput').value.trim(), gps: false, photo: pendingPhoto,
+      supName: $('logSupName').value.trim(), supContact: $('logSupContact').value.trim()
+    };
+    S.logs.push(entry);
+    if (!save()) {
+      entry.photo = pendingPhoto ? true : null;
+      save();
+      toast('Saved — phone storage is full, so the photo itself wasn’t kept');
+    } else toast(`Saved ${fmtHrs(entry.hours)} hrs at ${entry.org}`);
+    closeModal('manualLogModal');
+    renderAll();
+  });
+
+  /* ---------- impact ---------- */
+  function placesHelped() {
+    return new Set(S.logs.map((l) => (l.placeId || l.org).toLowerCase())).size;
+  }
+  function verifiedPct() {
+    if (!S.logs.length) return 0;
+    return Math.round((S.logs.filter(hasProof).length / S.logs.length) * 100);
+  }
+  function logStates() {
+    const st = [];
+    S.logs.forEach((l) => { const p = l.placeId && placeById(l.placeId); if (p && !st.includes(p.state)) st.push(p.state); });
+    return st;
+  }
+  function initials() {
+    const n = (S.profileName || '').trim();
+    if (!n) return 'SH';
+    return n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  }
+
+  const MILESTONES = [
+    { label: 'First 10 Service Hours', type: 'hrs', need: 10 },
+    { label: '3+ Organizations Supported', type: 'orgs', need: 3 },
+    { label: '25+ Hours Community Pillar', type: 'hrs', need: 25 },
+    { label: '50 Hours Neighborhood Champion', type: 'hrs', need: 50 },
+    { label: '100 Hours Century Club', type: 'hrs', need: 100 }
+  ];
+
+  function renderImpact() {
+    const hrs = totalHours();
+    const orgs = placesHelped();
+    $('statLifetimeHrs').textContent = fmtHrs(hrs);
+    $('statPlacesHelped').textContent = orgs;
+    $('statVerifiedPct').textContent = verifiedPct() + '%';
+    const st = logStates();
+    $('impactRegionLabel').textContent = st.length ? `Serving across ${st.join(', ')}` : 'Ready to serve across 9 states';
+    document.querySelector('#tab-impact .avatar').textContent = initials();
+    if (S.profileName) document.querySelector('#tab-impact .profile-left div div').textContent = S.profileName;
+
+    $('goalToggle').checked = !!S.goal.enabled;
+    $('goalDetails').style.display = S.goal.enabled ? 'block' : 'none';
+    const target = Math.max(1, +S.goal.target || 40);
+    const pct = Math.min(100, Math.round((hrs / target) * 100));
+    $('goalTitleDisplay').textContent = S.goal.title || 'Community Service Target';
+    $('goalProgressFill').style.width = pct + '%';
+    $('goalFractionText').textContent = `${fmtHrs(hrs)} / ${target} hrs (${pct}%)`;
+    const left = target - hrs;
+    $('goalPaceText').textContent = left > 0 ? `${fmtHrs(left)} hrs to go` : 'Goal reached!';
+
+    $('milestonesContainer').innerHTML = MILESTONES.map((m) => {
+      const have = m.type === 'hrs' ? hrs : orgs;
+      const done = have >= m.need;
+      const rest = m.type === 'hrs' ? `${fmtHrs(m.need - have)} hrs left` : `${m.need - have} more ${m.need - have === 1 ? 'place' : 'places'}`;
+      return `<div class="milestone-row"><span>${m.label}</span>${done ? '<span class="ms-done">Unlocked ✓</span>' : `<span class="ms-left">${rest}</span>`}</div>`;
+    }).join('');
+  }
+
+  $('goalToggle').addEventListener('change', (e) => { S.goal.enabled = e.target.checked; save(); renderImpact(); });
+  $('editGoalBtn').addEventListener('click', () => {
+    $('goalTitleInput').value = S.goal.title || '';
+    $('goalTargetInput').value = S.goal.target || 40;
+    openModal('editGoalModal');
+  });
+  $('editGoalForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = parseInt($('goalTargetInput').value, 10);
+    S.goal.title = $('goalTitleInput').value.trim() || 'Community Service Target';
+    if (t > 0) S.goal.target = Math.min(1000, t);
+    S.goal.enabled = true;
+    save();
+    closeModal('editGoalModal');
+    renderImpact();
+    toast('Goal updated');
+  });
+
+  /* ---------- transcript ---------- */
+  function transcriptText() {
+    const lines = [];
+    lines.push('OFFICIAL SERVICE LOG — ServeHub');
+    lines.push('Volunteer: ' + (S.profileName || '________________'));
+    lines.push('Generated: ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
+    lines.push(`Total: ${fmtHrs(totalHours())} hours • ${placesHelped()} places • ${verifiedPct()}% with proof`);
+    lines.push('');
+    sortedLogs().forEach((l) => {
+      const proof = [l.gps ? 'GPS' : '', l.photo ? 'Photo' : '', (l.supName || l.supContact) ? 'Contact: ' + [l.supName, l.supContact].filter(Boolean).join(', ') : ''].filter(Boolean).join(' | ') || 'Self-reported';
+      lines.push(`${l.date} | ${l.org} | ${fmtHrs(+l.hours)} hrs | ${l.notes || '-'} | Proof: ${proof}`);
+    });
+    return lines.join('\n');
+  }
+
+  function renderTranscript() {
+    const logs = sortedLogs();
+    $('transcriptBody').innerHTML = `
+      <div class="modal-head no-print">
+        <div class="modal-title">Official Service Log</div>
+        <button class="icon-btn" onclick="closeModal('transcriptModal')" aria-label="Close">✕</button>
+      </div>
+      <div class="form-group no-print">
+        <label class="form-label">Name on log</label>
+        <input class="form-control" id="tName" placeholder="Your full name" value="${esc(S.profileName)}" />
+      </div>
+      <div class="t-head">
+        <div class="t-title">Community Service Hour Log</div>
+        <div class="t-sub">Volunteer: <b id="tNameOut">${esc(S.profileName || '________________')}</b> • Generated ${esc(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }))} with ServeHub</div>
+      </div>
+      <div class="t-sum">
+        <div><b>${fmtHrs(totalHours())}</b>Total Hours</div>
+        <div><b>${placesHelped()}</b>Places Helped</div>
+        <div><b>${verifiedPct()}%</b>With Proof</div>
+      </div>
+      ${logs.length ? `<table class="t-table">
+        <thead><tr><th>Date</th><th>Organization / Work</th><th>Hrs</th><th>Proof</th></tr></thead>
+        <tbody>${logs.map((l) => `<tr>
+          <td style="white-space:nowrap;">${esc(l.date)}</td>
+          <td><b>${esc(l.org)}</b>${l.notes ? '<br><span style="color:var(--slate);">' + esc(l.notes) + '</span>' : ''}</td>
+          <td class="hrs">${fmtHrs(+l.hours)}</td>
+          <td>${[l.gps ? 'GPS' : '', l.photo ? 'Photo' : '', l.supName || l.supContact ? esc([l.supName, l.supContact].filter(Boolean).join(', ')) : ''].filter(Boolean).join('<br>') || 'Self-reported'}</td>
+        </tr>`).join('')}</tbody></table>` : '<div class="empty-card">No hours logged yet.</div>'}
+      <div class="t-sign"><div>Volunteer signature &amp; date</div><div>Supervisor / advisor signature &amp; date</div></div>
+      <div class="btn-grid no-print" style="margin-top:16px;">
+        <button class="btn-primary-sm" id="tPrint">Print / Save PDF</button>
+        <button class="btn-secondary-sm" id="tCopy">Copy as Text</button>
+      </div>`;
+    $('tName').addEventListener('input', (e) => {
+      S.profileName = e.target.value;
+      $('tNameOut').textContent = S.profileName || '________________';
+      save();
+      renderImpact();
+    });
+    $('tPrint').onclick = () => {
+      document.body.classList.add('print-log');
+      try { window.print(); } catch (err) { /* blocked in some viewers */ }
+      toast('If no print window opened, use Copy as Text');
+      setTimeout(() => document.body.classList.remove('print-log'), 1000);
+    };
+    $('tCopy').onclick = () => copyText(transcriptText(), 'Service log copied');
+  }
+  $('openTranscriptBtn').addEventListener('click', () => { renderTranscript(); openModal('transcriptModal'); });
+
+  /* ---------- reset ---------- */
+  let resetArmed = false;
+  $('resetDemoBtn').addEventListener('click', () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      toast('Tap again to erase your saved places and hours');
+      setTimeout(() => { resetArmed = false; }, 3000);
+      return;
+    }
+    resetArmed = false;
+    S = seedState();
+    save();
+    $('searchInput').value = '';
+    renderStateSelect();
+    switchTab('discover');
+    toast('Your data was cleared');
+  });
+
+  /* ---------- render ---------- */
+  function renderAll() {
+    renderHeader();
+    if (currentTab === 'discover') renderDiscover();
+    if (currentTab === 'track') { renderActiveShift(); renderSaved(); renderLogs(); }
+    if (currentTab === 'impact') renderImpact();
+  }
+
+  load();
+  if (S.activeShift) S.activeShift.checking = false;
+  $('searchInput').value = S.search || '';
+  renderStateSelect();
+  window.addEventListener('hashchange', () => {
+    const t = (location.hash || '').replace('#', '');
+    if (['discover', 'track', 'impact'].includes(t)) switchTab(t);
+  });
+  const startTab = (location.hash || '').replace('#', '');
+  switchTab(['discover', 'track', 'impact'].includes(startTab) ? startTab : 'discover');
+})();
+
+  </script>
+</body>
+</html>
