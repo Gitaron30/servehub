@@ -272,6 +272,21 @@
       .modal-backdrop.open { position: static; background: none; display: block !important; }
       .modal-sheet { max-width: 100%; max-height: none; box-shadow: none; padding: 0; overflow: visible; }
     }
+    .brand-sub { white-space: normal; line-height: 1.25; }
+    .acct-btn.signed-in { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald-dark); }
+    .acct-banner { display: flex; align-items: center; gap: 10px; background: var(--emerald-soft); border: 1px solid var(--emerald-border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 12px; font-size: 12.5px; color: var(--slate); line-height: 1.4; }
+    .acct-banner b { color: var(--navy); }
+    .acct-banner button { margin-left: auto; flex-shrink: 0; }
+    .acct-sync { font-size: 11.5px; color: var(--muted); margin: -4px 0 12px; text-align: center; }
+    .google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: var(--navy); border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .acct-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; margin: 14px 0; }
+    .acct-or::before, .acct-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .acct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .acct-row button { justify-content: center; padding: 11px; font-size: 13.5px; }
+    .acct-msg { min-height: 18px; font-size: 12.5px; margin-top: 10px; color: var(--amber-text); }
+    .acct-link { background: none; border: none; color: var(--emerald-dark); font-weight: 700; font-size: 12.5px; cursor: pointer; padding: 6px 0; }
+    .acct-fine { font-size: 11.5px; color: var(--muted); margin-top: 12px; line-height: 1.45; }
+    .acct-danger { background: none; border: none; color: #b91c1c; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 8px 0; }
   </style>
 </head>
 <body>
@@ -302,6 +317,9 @@
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </div>
+          <button class="icon-btn acct-btn" id="acctBtn" title="Your account" aria-label="Sign in or manage your account" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </button>
           <button class="icon-btn" id="resetDemoBtn" title="Clear my data" aria-label="Clear my saved places and hours">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -341,6 +359,7 @@
       </section>
 
       <section id="tab-track" class="tab-view">
+        <div id="acctBanner"></div>
         <div id="activeShiftContainer"></div>
         <div class="section-header">
           <div class="section-title">Saved Places (<span id="savedCountLabel">0</span>)</div>
@@ -473,6 +492,49 @@
       </div>
     </div>
 
+    <div id="accountModal" class="modal-backdrop">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <div class="modal-title" id="acctTitle">Save your hours</div>
+          <button class="icon-btn" onclick="closeModal('accountModal')">✕</button>
+        </div>
+        <div id="acctSignedOut">
+          <p style="font-size: 13px; color: var(--slate); margin-bottom: 14px; line-height: 1.45;">Sign in so your saved places and hours are kept in your account and show up on any phone or computer.</p>
+          <button type="button" class="google-btn" id="acctGoogleBtn">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+            Continue with Google
+          </button>
+          <div class="acct-or">or use email</div>
+          <form id="acctEmailForm">
+            <div class="form-group">
+              <label class="form-label" for="acctEmail">Email</label>
+              <input class="form-control" id="acctEmail" type="email" autocomplete="email" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="acctPass">Password (6+ characters)</label>
+              <input class="form-control" id="acctPass" type="password" autocomplete="current-password" minlength="6" required />
+            </div>
+            <div class="acct-row">
+              <button type="submit" class="btn-primary-sm" data-mode="signin">Sign in</button>
+              <button type="submit" class="btn-secondary-sm" data-mode="signup">Create account</button>
+            </div>
+          </form>
+          <button type="button" class="acct-link" id="acctResetBtn">Forgot password?</button>
+          <div class="acct-msg" id="acctMsg" role="status"></div>
+          <p class="acct-fine">You must be 13 or older to create an account. Anyone can still use ServeHub without signing in; hours then stay on this phone only. Your hours are private to you.</p>
+        </div>
+        <div id="acctSignedIn" hidden>
+          <p style="font-size: 13px; color: var(--slate); margin-bottom: 6px;">Signed in as</p>
+          <p style="font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 12px; word-break: break-all;" id="acctWho"></p>
+          <p class="acct-sync" id="acctSyncState" style="text-align: left; margin: 0 0 16px;">Your hours save to your account automatically.</p>
+          <button type="button" class="btn-secondary-sm" id="acctSignOutBtn" style="width: 100%; justify-content: center; padding: 11px; font-size: 13.5px;">Sign out</button>
+          <p class="acct-fine">Signing out removes your hours from this phone. They stay in your account for next time.</p>
+          <button type="button" class="acct-danger" id="acctDeleteBtn">Delete my account and all my hours</button>
+          <div class="acct-msg" id="acctMsg2" role="status"></div>
+        </div>
+      </div>
+    </div>
+
     <div id="manualLogModal" class="modal-backdrop">
       <div class="modal-sheet">
         <div class="modal-head">
@@ -597,6 +659,7 @@
     S = seedState();
   }
   function save() {
+    if (window.SHCloud) window.SHCloud.changed();
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); return true; }
     catch (e) { return false; }
   }
@@ -1313,6 +1376,17 @@
     if (currentTab === 'impact') renderImpact();
   }
 
+  /* ---------- account bridge (used by the sign-in code below) ---------- */
+  window.SH = {
+    get state() { return S; },
+    replace(next) { S = next; save(); renderAll(); },
+    fresh: seedState,
+    toast,
+    openModal,
+    render() { renderAll(); },
+    renderBanner(html) { const b = $('acctBanner'); if (b) b.innerHTML = html; }
+  };
+
   load();
   if (S.activeShift) S.activeShift.checking = false;
   $('searchInput').value = S.search || '';
@@ -1325,6 +1399,208 @@
   switchTab(['discover', 'track', 'impact'].includes(startTab) ? startTab : 'discover');
 })();
 
+  </script>
+  <script type="module">
+  const FIREBASE_CONFIG = {
+  "apiKey": "AIzaSyDHx-yVqVhcS0jIp4Uc7TguKY2KkST-spU",
+  "authDomain": "servehub-3e8d2.firebaseapp.com",
+  "projectId": "servehub-3e8d2",
+  "storageBucket": "servehub-3e8d2.firebasestorage.app",
+  "messagingSenderId": "438755402172",
+  "appId": "1:438755402172:web:ff022b6c52291787ec8bb9"
+};
+  const SDK = 'https://www.gstatic.com/firebasejs/12.18.0';
+  const SH = window.SH;
+  const $ = (id) => document.getElementById(id);
+  const acctBtn = $('acctBtn');
+  const bannerOut = '<div class="acct-banner"><div><b>Keep your hours safe.</b><br>Sign in so they show up on any phone.</div><button class="btn-primary-sm" onclick="SHCloud.open()">Sign in</button></div>';
+
+  if (FIREBASE_CONFIG && location.protocol !== 'file:') start();
+
+  async function start() {
+    const [{ initializeApp }, A, F] = await Promise.all([
+      import(SDK + '/firebase-app.js'),
+      import(SDK + '/firebase-auth.js'),
+      import(SDK + '/firebase-firestore.js')
+    ]);
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = A.getAuth(app);
+    const db = F.getFirestore(app);
+    let user = null, ready = false, asked = false, timer = null, pushing = false, again = false;
+    let pushed = new Map(); // log id -> JSON last written
+
+    const userDoc = (u) => F.doc(db, 'users', u.uid);
+    const logsCol = (u) => F.collection(db, 'users', u.uid, 'logs');
+    const profileOf = (S) => ({ saved: S.saved || [], customPlaces: S.customPlaces || [], activeShift: S.activeShift || null, goal: S.goal || null, profileName: S.profileName || '', updatedAt: Date.now() });
+    const clean = (o) => JSON.parse(JSON.stringify(o));
+
+    function say(msg, id = 'acctMsg') { const m = $(id); if (m) m.textContent = msg; }
+    function nice(e) {
+      const c = (e && e.code) || '';
+      if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'That email or password is wrong. Check it, or tap Create account if you are new.';
+      if (c.includes('email-already-in-use')) return 'That email already has an account. Tap Sign in instead.';
+      if (c.includes('weak-password')) return 'Use a password with at least 6 characters.';
+      if (c.includes('invalid-email')) return 'That email address doesn\u2019t look right.';
+      if (c.includes('popup-closed') || c.includes('cancelled-popup')) return 'Sign-in was closed before it finished.';
+      if (c.includes('network')) return 'No internet connection. Try again when you are online.';
+      if (c.includes('too-many-requests')) return 'Too many tries. Wait a few minutes and try again.';
+      if (c.includes('requires-recent-login')) return 'For safety, sign out, sign back in, then try again.';
+      return 'Something went wrong. Please try again.';
+    }
+
+    function paint() {
+      acctBtn.hidden = false;
+      acctBtn.classList.toggle('signed-in', !!user);
+      acctBtn.title = user ? 'Signed in' : 'Sign in to save your hours';
+      $('acctSignedOut').hidden = !!user;
+      $('acctSignedIn').hidden = !user;
+      $('acctTitle').textContent = user ? 'Your account' : 'Save your hours';
+      if (user) $('acctWho').textContent = user.email || user.displayName || 'Signed in';
+      SH.renderBanner(user ? '' : bannerOut);
+    }
+
+    async function pull(u) {
+      const [snap, logSnap] = await Promise.all([F.getDoc(userDoc(u)), F.getDocs(logsCol(u))]);
+      const cloud = snap.exists() ? snap.data() : null;
+      const cloudLogs = logSnap.docs.map((d) => d.data());
+      pushed = new Map(cloudLogs.map((l) => [l.id, JSON.stringify(l)]));
+      const local = SH.state;
+      const merged = Object.assign({}, local);
+      const byId = new Map();
+      cloudLogs.concat(local.logs || []).forEach((l) => byId.set(l.id, l));
+      merged.logs = Array.from(byId.values());
+      merged.saved = Array.from(new Set([...(cloud ? cloud.saved || [] : []), ...(local.saved || [])]));
+      const places = new Map();
+      [...(cloud ? cloud.customPlaces || [] : []), ...(local.customPlaces || [])].forEach((p) => places.set(p.id, p));
+      merged.customPlaces = Array.from(places.values());
+      merged.activeShift = local.activeShift || (cloud && cloud.activeShift) || null;
+      if (cloud && cloud.goal) merged.goal = (local.goal && local.goal.enabled) ? local.goal : cloud.goal;
+      merged.profileName = local.profileName || (cloud && cloud.profileName) || '';
+      ready = true;
+      SH.replace(merged); // saves locally and schedules a push of anything new
+    }
+
+    async function push() {
+      if (!user || !ready) return;
+      if (pushing) { again = true; return; }
+      pushing = true;
+      const u = user;
+      try {
+        const S = SH.state;
+        const batch = F.writeBatch(db);
+        batch.set(userDoc(u), clean(profileOf(S)));
+        const now = new Map();
+        let big = false;
+        (S.logs || []).forEach((l) => {
+          let row = clean(l);
+          if (row.photo && JSON.stringify(row).length > 900000) { row.photo = true; big = true; }
+          const j = JSON.stringify(row);
+          now.set(row.id, j);
+          if (pushed.get(row.id) !== j) batch.set(F.doc(db, 'users', u.uid, 'logs', row.id), row);
+        });
+        pushed.forEach((_, id) => { if (!now.has(id)) batch.delete(F.doc(db, 'users', u.uid, 'logs', id)); });
+        await batch.commit();
+        if (user === u) pushed = now;
+        say('Your hours are saved to your account.', 'acctSyncState');
+        if (big) SH.toast('Saved \u2014 one photo was too big to keep in your account');
+      } catch (e) {
+        say('Not saved to your account yet \u2014 will retry when you\u2019re online.', 'acctSyncState');
+        setTimeout(changed, 15000);
+      } finally {
+        pushing = false;
+        if (again) { again = false; changed(); }
+      }
+    }
+    function changed() { if (!user || !ready) return; clearTimeout(timer); timer = setTimeout(push, 800); }
+
+    window.SHCloud = {
+      changed,
+      open() { say(''); SH.openModal('accountModal'); }
+    };
+
+    acctBtn.addEventListener('click', () => window.SHCloud.open());
+
+    $('acctGoogleBtn').addEventListener('click', async () => {
+      say('');
+      const provider = new A.GoogleAuthProvider();
+      asked = true;
+      try { await A.signInWithPopup(auth, provider); }
+      catch (e) {
+        if ((e.code || '').includes('popup-blocked')) { try { await A.signInWithRedirect(auth, provider); return; } catch (e2) { e = e2; } }
+        say(nice(e));
+      }
+    });
+
+    let mode = 'signin';
+    $('acctEmailForm').querySelectorAll('button[type=submit]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; }));
+    $('acctEmailForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      say('');
+      const email = $('acctEmail').value.trim(), pass = $('acctPass').value;
+      asked = true;
+      try {
+        if (mode === 'signup') await A.createUserWithEmailAndPassword(auth, email, pass);
+        else await A.signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) { say(nice(e)); }
+    });
+
+    $('acctResetBtn').addEventListener('click', async () => {
+      const email = $('acctEmail').value.trim();
+      if (!email) { say('Type your email above first, then tap Forgot password.'); return; }
+      try { await A.sendPasswordResetEmail(auth, email); say('Check your email for a link to reset your password.'); }
+      catch (e) { say(nice(e)); }
+    });
+
+    $('acctSignOutBtn').addEventListener('click', async () => {
+      await push().catch(() => {});
+      await A.signOut(auth);
+      SH.replace(SH.fresh());
+      window.closeModal('accountModal');
+      SH.toast('Signed out. Your hours are safe in your account.');
+    });
+
+    let deleteArmed = false;
+    $('acctDeleteBtn').addEventListener('click', async () => {
+      if (!deleteArmed) {
+        deleteArmed = true;
+        say('Tap again to permanently delete your account and every hour you logged.', 'acctMsg2');
+        setTimeout(() => { deleteArmed = false; say('', 'acctMsg2'); }, 5000);
+        return;
+      }
+      deleteArmed = false;
+      const u = user;
+      try {
+        const logs = await F.getDocs(logsCol(u));
+        const batch = F.writeBatch(db);
+        logs.docs.forEach((d) => batch.delete(d.ref));
+        batch.delete(userDoc(u));
+        await batch.commit();
+        await A.deleteUser(u);
+        SH.replace(SH.fresh());
+        window.closeModal('accountModal');
+        SH.toast('Your account and hours were deleted.');
+      } catch (e) { say(nice(e), 'acctMsg2'); }
+    });
+
+    A.getRedirectResult(auth).then((r) => { if (r) asked = true; }).catch((e) => { say(nice(e)); SH.openModal('accountModal'); });
+
+    A.onAuthStateChanged(auth, async (u) => {
+      user = u; ready = false; pushed = new Map();
+      paint();
+      if (!u) return;
+      try {
+        await pull(u);
+        if (asked) {
+          asked = false;
+          window.closeModal('accountModal');
+          SH.toast('Signed in \u2014 your hours now save to your account');
+        }
+      } catch (e) {
+        SH.toast('Signed in, but your hours couldn\u2019t load. Check your connection.');
+        setTimeout(() => { if (user === u) pull(u).catch(() => {}); }, 10000);
+      }
+    });
+  }
   </script>
 </body>
 </html>
