@@ -3,7 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ServeHub — Community Service Discovery & Hour Tracker</title>
+  <title>ServeHub — Find Volunteer Places & Track Service Hours</title>
+  <meta name="description" content="Find 140+ real volunteer places across 9 states, check in with GPS, and keep a printable log of your community service hours. Free." />
+  <meta name="theme-color" content="#059669" />
+  <link rel="canonical" href="https://servehub.me/" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="ServeHub" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://servehub.me/" />
+  <meta property="og:title" content="ServeHub — Find Volunteer Places & Track Service Hours" />
+  <meta property="og:description" content="140+ real volunteer places across 9 states. GPS check-in and a printable hour log for school, scholarships, or your own goals. Free." />
+  <meta property="og:image" content="https://servehub.me/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -263,6 +278,10 @@
       .desktop-banner .db-badges { display: flex; flex-wrap: wrap; gap: 8px; }
       .desktop-banner .db-badges span { font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 9999px; background: rgba(5, 150, 105, 0.18); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35); }
     }
+    .toast { white-space: normal !important; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; border-radius: 14px !important; z-index: 120 !important; }
+    .proof-badge.recorded { background: var(--amber-soft); color: var(--amber-text); }
+    .app-foot { text-align: center; font-size: 11.5px; color: var(--muted); padding: 8px 0 4px; }
+    .app-foot a { color: var(--emerald-dark); font-weight: 700; text-decoration: none; }
     @media print {
       body { background: #ffffff; display: block; }
       .app-shell { max-width: 100%; box-shadow: none; background: #ffffff; }
@@ -273,6 +292,21 @@
       .modal-sheet { max-width: 100%; max-height: none; box-shadow: none; padding: 0; overflow: visible; }
     }
     .brand-sub { white-space: normal; line-height: 1.25; }
+    .icon-btn[hidden] { display: none !important; }
+    .share-box { margin-top: 16px; padding: 14px; border: 1px solid var(--emerald-border); background: var(--emerald-soft); border-radius: var(--radius-md); }
+    .share-box b { color: var(--navy); }
+    .share-box p { font-size: 12.5px; color: var(--slate); margin: 4px 0 10px; line-height: 1.45; }
+    .share-url { font-size: 12.5px; font-weight: 700; color: var(--emerald-dark); word-break: break-all; background: #fff; border: 1px solid var(--emerald-border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    .share-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .share-off { background: none; border: none; color: #b91c1c; font-weight: 700; font-size: 12.5px; cursor: pointer; padding: 6px 0; }
+    #shareView { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow-y: auto; }
+    #shareView[hidden] { display: none; }
+    .sv-wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 40px; }
+    .sv-card { background: var(--surface); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); }
+    .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .sv-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--navy); text-decoration: none; }
+    .sv-note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.45; }
+    @media print { #shareView { position: static; } .sv-top a, .sv-print { display: none !important; } }
     .acct-btn.signed-in { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald-dark); }
     .acct-banner { display: flex; align-items: center; gap: 10px; background: var(--emerald-soft); border: 1px solid var(--emerald-border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 12px; font-size: 12.5px; color: var(--slate); line-height: 1.4; }
     .acct-banner b { color: var(--navy); }
@@ -419,6 +453,7 @@
           <div style="font-size: 14.5px; font-weight: 800; color: var(--navy); margin-bottom: 4px;">Community Milestones</div>
           <div id="milestonesContainer"></div>
         </div>
+        <p class="app-foot no-print"><a href="/privacy.html">Privacy</a> · ServeHub is free and not affiliated with the places listed. Check details with each place before you go.</p>
       </section>
     </main>
 
@@ -534,6 +569,8 @@
         </div>
       </div>
     </div>
+
+    <div id="shareView" hidden></div>
 
     <div id="manualLogModal" class="modal-backdrop">
       <div class="modal-sheet">
@@ -692,7 +729,7 @@
   let currentTab = 'discover';
   function switchTab(tab) {
     currentTab = tab;
-    try { history.replaceState(null, '', '#' + tab); } catch (e) {}
+    try { if (!location.hash.startsWith('#share=')) history.replaceState(null, '', '#' + tab); } catch (e) {}
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === 'tab-' + tab));
     $('discoverFilters').style.display = tab === 'discover' ? '' : 'none';
@@ -1013,7 +1050,8 @@
       if (coords) S.activeShift.coords = coords;
       save();
       renderAll();
-      toast(gps ? 'Checked in — GPS location captured' : 'GPS unavailable — add a photo when you end');
+      if (gps && coords) { toast('Location captured — checking it matches the address…'); checkNear(p, coords); }
+      else toast(location.protocol === 'https:' || location.hostname === 'localhost' ? 'GPS unavailable — add a photo when you end' : 'GPS needs a secure (https) link — add a photo when you end');
     };
     if (!navigator.geolocation) { done(false); return; }
     try {
@@ -1023,6 +1061,53 @@
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
       );
     } catch (e) { done(false); }
+  }
+
+  /* Look up a place's address once, then compare it to where the phone is. */
+  const GEO_KEY = 'servehub_geo_v1';
+  function geoCache() { try { return JSON.parse(localStorage.getItem(GEO_KEY)) || {}; } catch (e) { return {}; } }
+  async function placeCoords(p) {
+    if (!p.address) return null;
+    const cache = geoCache();
+    if (cache[p.id] !== undefined) return cache[p.id];
+    const q = encodeURIComponent(p.address);
+    let hit = null;
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=' + q, { headers: { Accept: 'application/json' } });
+      const j = await r.json();
+      if (j && j[0]) hit = { lat: +j[0].lat, lng: +j[0].lon };
+    } catch (e) { /* try the next lookup */ }
+    if (!hit) {
+      try {
+        const r = await fetch('https://photon.komoot.io/api/?limit=1&q=' + q);
+        const j = await r.json();
+        const f = j && j.features && j.features[0];
+        if (f) hit = { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+      } catch (e) { /* offline or blocked */ }
+    }
+    if (hit) { cache[p.id] = hit; try { localStorage.setItem(GEO_KEY, JSON.stringify(cache)); } catch (e) {} }
+    return hit;
+  }
+  function metersBetween(a, b) {
+    const R = 6371000, rad = (d) => d * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  const milesText = (m) => (m / 1609.34 < 10 ? (m / 1609.34).toFixed(1) : Math.round(m / 1609.34)) + ' mi';
+  async function checkNear(p, coords) {
+    const site = await placeCoords(p);
+    if (!S.activeShift || S.activeShift.placeId !== p.id) return;
+    if (!site) { S.activeShift.near = null; }
+    else {
+      const d = Math.round(metersBetween(coords, site));
+      S.activeShift.distM = d;
+      S.activeShift.near = d <= Math.max(400, (coords.acc || 0) + 250);
+    }
+    save();
+    renderAll();
+    if (S.activeShift.near === true) toast('Checked in — you’re at ' + p.place);
+    else if (S.activeShift.near === false) toast('You look ' + milesText(S.activeShift.distM) + ' away — your location is still recorded');
   }
 
   function elapsedMs() { return S.activeShift ? Date.now() - S.activeShift.start : 0; }
@@ -1040,7 +1125,12 @@
       box.innerHTML = `<div class="empty-card"><b>No shift running.</b><br>Tap <b>Start GPS</b> on a saved place when you arrive, or log past hours below.</div>`;
       return;
     }
-    const status = a.checking ? 'Checking location…' : (a.gps ? 'GPS Location Verified' : 'Photo Proof Mode');
+    const status = a.checking ? 'Checking location…'
+      : !a.gps ? 'Photo Proof Mode'
+      : a.near === true ? 'At the location ✓'
+      : a.near === false ? 'Location recorded · ' + milesText(a.distM || 0) + ' from site'
+      : a.near === null ? 'Location recorded'
+      : 'Checking address…';
     const c = clockParts(elapsedMs());
     box.innerHTML = `
       <div class="live-timer-card">
@@ -1064,11 +1154,23 @@
   function endShift() {
     const a = S.activeShift;
     if (!a) return;
+    if (elapsedMs() > 12 * 3600000) {
+      // Almost certainly a forgotten timer: ask for the real hours instead of logging 20+.
+      S.activeShift = null;
+      save();
+      renderAll();
+      openManualLog(a.org);
+      $('logHoursInput').value = '';
+      $('logDateInput').value = new Date(a.start).toLocaleDateString('en-CA');
+      toast('That timer ran over 12 hours — type the hours you really did');
+      return;
+    }
     const hrs = Math.max(0.25, Math.round((elapsedMs() / 3600000) * 4) / 4);
     S.logs.unshift({
-      id: 'log-' + Date.now(), placeId: a.placeId, org: a.org, date: todayISO(), hours: hrs,
+      id: 'log-' + Date.now(), placeId: a.placeId, org: a.org, date: new Date(a.start).toLocaleDateString('en-CA'), hours: hrs,
       notes: 'Live shift check-in (' + clockParts(elapsedMs()).h + 'h ' + clockParts(elapsedMs()).m + 'm on the clock).',
-      gps: !!a.gps, coords: a.coords || null, photo: null, supName: '', supContact: ''
+      gps: !!a.gps, gpsVerified: a.near === true, dist: a.distM == null ? null : a.distM,
+      coords: a.coords || null, photo: null, supName: '', supContact: ''
     });
     S.activeShift = null;
     save();
@@ -1107,11 +1209,13 @@
 
   const sortedLogs = () => S.logs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const totalHours = () => S.logs.reduce((t, l) => t + (+l.hours || 0), 0);
-  const hasProof = (l) => l.gps || l.photo || l.supName || l.supContact;
+  const hasProof = (l) => l.gpsVerified || l.photo || l.supName || l.supContact;
+  const gpsLabel = (l) => l.gpsVerified ? 'GPS at site' : l.gps ? 'Location recorded' + (l.dist != null ? ' (' + milesText(l.dist) + ' away)' : '') : '';
 
   function proofBadges(l) {
     const b = [];
-    if (l.gps) b.push('<span class="proof-badge">GPS Verified</span>');
+    if (l.gpsVerified) b.push('<span class="proof-badge">GPS Verified</span>');
+    else if (l.gps) b.push('<span class="proof-badge recorded">' + esc(gpsLabel(l)) + '</span>');
     if (l.photo) b.push('<span class="proof-badge photo">Photo Proof</span>');
     if (l.supName || l.supContact) b.push('<span class="proof-badge contact">Contact Listed</span>');
     if (!b.length) b.push('<span class="proof-badge" style="background:var(--surface-alt);color:var(--muted);">Self-Reported</span>');
@@ -1296,7 +1400,7 @@
     lines.push(`Total: ${fmtHrs(totalHours())} hours • ${placesHelped()} places • ${verifiedPct()}% with proof`);
     lines.push('');
     sortedLogs().forEach((l) => {
-      const proof = [l.gps ? 'GPS' : '', l.photo ? 'Photo' : '', (l.supName || l.supContact) ? 'Contact: ' + [l.supName, l.supContact].filter(Boolean).join(', ') : ''].filter(Boolean).join(' | ') || 'Self-reported';
+      const proof = [gpsLabel(l), l.photo ? 'Photo' : '', (l.supName || l.supContact) ? 'Contact: ' + [l.supName, l.supContact].filter(Boolean).join(', ') : ''].filter(Boolean).join(' | ') || 'Self-reported';
       lines.push(`${l.date} | ${l.org} | ${fmtHrs(+l.hours)} hrs | ${l.notes || '-'} | Proof: ${proof}`);
     });
     return lines.join('\n');
@@ -1328,7 +1432,7 @@
           <td style="white-space:nowrap;">${esc(l.date)}</td>
           <td><b>${esc(l.org)}</b>${l.notes ? '<br><span style="color:var(--slate);">' + esc(l.notes) + '</span>' : ''}</td>
           <td class="hrs">${fmtHrs(+l.hours)}</td>
-          <td>${[l.gps ? 'GPS' : '', l.photo ? 'Photo' : '', l.supName || l.supContact ? esc([l.supName, l.supContact].filter(Boolean).join(', ')) : ''].filter(Boolean).join('<br>') || 'Self-reported'}</td>
+          <td>${[esc(gpsLabel(l)), l.photo ? 'Photo' : '', l.supName || l.supContact ? esc([l.supName, l.supContact].filter(Boolean).join(', ')) : ''].filter(Boolean).join('<br>') || 'Self-reported'}</td>
         </tr>`).join('')}</tbody></table>` : '<div class="empty-card">No hours logged yet.</div>'}
       <div class="t-sign"><div>Volunteer signature &amp; date</div><div>Supervisor / advisor signature &amp; date</div></div>
       <div class="btn-grid no-print" style="margin-top:16px;">
@@ -1345,9 +1449,12 @@
       document.body.classList.add('print-log');
       try { window.print(); } catch (err) { /* blocked in some viewers */ }
       toast('If no print window opened, use Copy as Text');
-      setTimeout(() => document.body.classList.remove('print-log'), 1000);
+      const done = () => { document.body.classList.remove('print-log'); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      setTimeout(done, 120000);
     };
     $('tCopy').onclick = () => copyText(transcriptText(), 'Service log copied');
+    if (window.SHCloud && window.SHCloud.renderShare) window.SHCloud.renderShare($('transcriptBody'));
   }
   $('openTranscriptBtn').addEventListener('click', () => { renderTranscript(); openModal('transcriptModal'); });
 
@@ -1396,6 +1503,9 @@
     const t = (location.hash || '').replace('#', '');
     if (['discover', 'track', 'impact'].includes(t)) switchTab(t);
   });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
   const startTab = (location.hash || '').replace('#', '');
   switchTab(['discover', 'track', 'impact'].includes(startTab) ? startTab : 'discover');
 })();
@@ -1432,7 +1542,7 @@
 
     const userDoc = (u) => F.doc(db, 'users', u.uid);
     const logsCol = (u) => F.collection(db, 'users', u.uid, 'logs');
-    const profileOf = (S) => ({ saved: S.saved || [], customPlaces: S.customPlaces || [], activeShift: S.activeShift || null, goal: S.goal || null, profileName: S.profileName || '', updatedAt: Date.now() });
+    const profileOf = (S) => ({ saved: S.saved || [], customPlaces: S.customPlaces || [], activeShift: S.activeShift || null, goal: S.goal || null, profileName: S.profileName || '', shareId: S.shareId || null, updatedAt: Date.now() });
     const clean = (o) => JSON.parse(JSON.stringify(o));
     // What this device last confirmed is in the account. Lets us tell
     // "deleted on another device" apart from "added here, not sent yet".
@@ -1442,7 +1552,29 @@
       try { localStorage.setItem(syncKey(u), JSON.stringify({ logs: (S.logs || []).map((l) => l.id), saved: S.saved || [], places: (S.customPlaces || []).map((p) => p.id) })); } catch (e) {}
     }
     function clearSynced(u) { try { localStorage.removeItem(syncKey(u)); } catch (e) {} }
-    let lastProfile = '';
+    let lastProfile = '', lastShare = '';
+    const shareRef = (id) => F.doc(db, 'shares', id);
+    const shareUrl = (id) => location.origin + '/#share=' + id;
+    const hrsTxt = (h) => { const r = Math.round(h * 100) / 100; return Number.isInteger(r * 10) ? r.toFixed(1) : r.toFixed(2); };
+    function newShareId() {
+      const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      const b = new Uint8Array(22); crypto.getRandomValues(b);
+      return Array.from(b, (x) => abc[x % abc.length]).join('');
+    }
+    function shareDocOf(S, u) {
+      const logs = (S.logs || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map((l) => ({
+        date: l.date || '', org: l.org || '', hours: +l.hours || 0, notes: l.notes || '',
+        proof: [l.gpsVerified ? 'GPS at site' : l.gps ? 'Location recorded' : '', l.photo ? 'Photo on file' : '', (l.supName || l.supContact) ? 'Supervisor: ' + [l.supName, l.supContact].filter(Boolean).join(', ') : ''].filter(Boolean)
+      }));
+      return { owner: u.uid, name: S.profileName || '', total: logs.reduce((t, l) => t + l.hours, 0), places: new Set(logs.map((l) => l.org)).size, logs, updatedAt: Date.now() };
+    }
+    async function writeShare(u, S) {
+      if (!S.shareId) return;
+      const d = shareDocOf(S, u); const key = JSON.stringify(Object.assign({}, d, { updatedAt: 0 }));
+      if (key === lastShare) return;
+      await F.setDoc(shareRef(S.shareId), d);
+      lastShare = key;
+    }
 
     function say(msg, id = 'acctMsg') { const m = $(id); if (m) m.textContent = msg; }
     function nice(e) {
@@ -1461,6 +1593,7 @@
     function paint() {
       acctBtn.hidden = false;
       acctBtn.classList.toggle('signed-in', !!user);
+      $('resetDemoBtn').hidden = !!user;
       acctBtn.title = user ? 'Signed in' : 'Sign in to save your hours';
       $('acctSignedOut').hidden = !!user;
       $('acctSignedIn').hidden = !user;
@@ -1490,6 +1623,7 @@
       const cPlaces = cloud ? cloud.customPlaces || [] : [];
       const cPlaceIds = new Set(cPlaces.map((p) => p.id));
       merged.customPlaces = [...cPlaces, ...(local.customPlaces || []).filter((p) => !cPlaceIds.has(p.id) && !kPlaces.has(p.id))];
+      merged.shareId = (cloud && cloud.shareId) || local.shareId || null;
       if (known && cloud) {
         merged.activeShift = cloud.activeShift || null;
         if (cloud.goal) merged.goal = cloud.goal;
@@ -1537,6 +1671,7 @@
         pushed.forEach((_, id) => { if (!now.has(id)) { batch.delete(F.doc(db, 'users', u.uid, 'logs', id)); ops++; } });
         if (ops) await batch.commit();
         if (user === u) { pushed = now; lastProfile = profKey; setSynced(u, S); }
+        try { await writeShare(u, S); } catch (e) { /* share link not updated; hours are safe */ }
         say('Your hours are saved to your account.', 'acctSyncState');
         if (big) SH.toast('Saved \u2014 one photo was too big to keep in your account');
       } catch (e) {
@@ -1549,8 +1684,92 @@
     }
     function changed() { if (!user || !ready) return; clearTimeout(timer); timer = setTimeout(push, 800); }
 
+    function renderShare(box) {
+      const old = box.querySelector('.share-box'); if (old) old.remove();
+      const div = document.createElement('div');
+      div.className = 'share-box no-print';
+      const S = SH.state;
+      if (!user) {
+        div.innerHTML = '<b>Share a live link to this log</b><p>Sign in to get a link your school, club, or coordinator can open any time. It updates when you log hours.</p><div class="share-btns"><button class="btn-primary-sm" data-a="signin">Sign in</button></div>';
+      } else if (!S.shareId) {
+        div.innerHTML = '<b>Share a live link to this log</b><p>Anyone with the link can see this log (not your photos). It updates when you log hours, and you can turn it off any time.</p><div class="share-btns"><button class="btn-primary-sm" data-a="make">Create link</button></div>';
+      } else {
+        div.innerHTML = '<b>Your live share link</b><p>Anyone with this link can see this log. It updates when you log hours.</p><div class="share-url"></div><div class="share-btns"><button class="btn-primary-sm" data-a="share">Share</button><button class="btn-secondary-sm" data-a="copy">Copy link</button></div><button class="share-off" data-a="off">Turn off link</button>';
+        div.querySelector('.share-url').textContent = shareUrl(S.shareId).replace(/^https?:\/\//, '');
+      }
+      div.addEventListener('click', async (e) => {
+        const a = e.target.closest('[data-a]'); if (!a) return;
+        const act = a.dataset.a;
+        if (act === 'signin') { window.closeModal('transcriptModal'); window.SHCloud.open(); return; }
+        if (act === 'copy') { copy(shareUrl(SH.state.shareId)); return; }
+        if (act === 'share') {
+          const url = shareUrl(SH.state.shareId);
+          try { if (navigator.share) { await navigator.share({ title: 'My service hours', url }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
+          copy(url); return;
+        }
+        a.disabled = true;
+        try {
+          if (act === 'make') {
+            const st = SH.state; st.shareId = newShareId();
+            lastShare = '';
+            await writeShare(user, st);
+            SH.replace(st);
+            SH.toast('Link ready — tap Share to send it');
+          } else if (act === 'off') {
+            const st = SH.state; const id = st.shareId;
+            await F.deleteDoc(shareRef(id));
+            st.shareId = null; lastShare = '';
+            SH.replace(st);
+            SH.toast('Link turned off');
+          }
+        } catch (err) {
+          SH.toast(act === 'make' ? 'Couldn\u2019t create the link. Check your connection and try again.' : 'Couldn\u2019t turn it off. Try again.');
+          if (act === 'make') { SH.state.shareId = null; }
+        }
+        renderShare(box);
+      });
+      box.appendChild(div);
+    }
+    function copy(text) {
+      const ok = () => SH.toast('Link copied');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => SH.toast(text));
+      else SH.toast(text);
+    }
+
+    // ---------- read-only page for someone opening a share link ----------
+    async function showShared() {
+      const m = location.hash.match(/^#share=([A-Za-z0-9]{10,40})$/);
+      const view = $('shareView');
+      if (!m) { view.hidden = true; return; }
+      view.hidden = false;
+      document.body.style.overflow = 'hidden';
+      view.innerHTML = '<div class="sv-wrap"><div class="sv-card">Loading\u2026</div></div>';
+      let d = null;
+      try { const snap = await F.getDoc(shareRef(m[1])); d = snap.exists() ? snap.data() : null; } catch (e) { d = undefined; }
+      const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const top = '<div class="sv-top"><a class="sv-brand" href="/" data-home><span class="brand-icon" style="width:30px;height:30px;border-radius:9px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>ServeHub</a><a class="btn-secondary-sm" href="/" data-home>Open ServeHub</a></div>';
+      if (!d) {
+        view.innerHTML = '<div class="sv-wrap">' + top + '<div class="sv-card"><b>' + (d === undefined ? 'This log couldn\u2019t load.' : 'This link was turned off.') + '</b><p class="sv-note">' + (d === undefined ? 'Check your connection and try again.' : 'Ask the volunteer for a new link.') + '</p></div></div>';
+      } else {
+        const when = new Date(d.updatedAt || Date.now()).toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const rows = (d.logs || []).map((l) => '<tr><td style="white-space:nowrap;">' + esc(l.date) + '</td><td><b>' + esc(l.org) + '</b>' + (l.notes ? '<br><span style="color:var(--slate);">' + esc(l.notes) + '</span>' : '') + '</td><td class="hrs">' + hrsTxt(l.hours) + '</td><td>' + ((l.proof || []).map(esc).join('<br>') || 'Self-reported') + '</td></tr>').join('');
+        view.innerHTML = '<div class="sv-wrap">' + top + '<div class="sv-card">'
+          + '<div class="t-head"><div class="t-title">Community Service Hour Log</div><div class="t-sub">Volunteer: <b>' + esc(d.name || 'Not given') + '</b> \u2022 Live log, last updated ' + esc(when) + '</div></div>'
+          + '<div class="t-sum"><div><b>' + hrsTxt(d.total || 0) + '</b>Total Hours</div><div><b>' + (d.places || 0) + '</b>Places</div><div><b>' + (d.logs || []).length + '</b>Shifts</div></div>'
+          + (rows ? '<table class="t-table"><thead><tr><th>Date</th><th>Organization / Work</th><th>Hrs</th><th>Proof</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="empty-card">No hours logged yet.</div>')
+          + '<p class="sv-note">Shared by the volunteer from ServeHub. \u201cGPS at site\u201d means their phone was at the place\u2019s address when they started. Hours are entered by the volunteer; to confirm, contact the supervisor listed or the organization.</p>'
+          + '<div class="btn-grid sv-print"><button class="btn-primary-sm" data-print>Print / Save PDF</button></div>'
+          + '</div></div>';
+      }
+      view.querySelectorAll('[data-home]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', '/#discover'); view.hidden = true; document.body.style.overflow = ''; }));
+      const pb = view.querySelector('[data-print]'); if (pb) pb.addEventListener('click', () => { try { window.print(); } catch (e) {} });
+    }
+    window.addEventListener('hashchange', showShared);
+    showShared();
+
     window.SHCloud = {
       changed,
+      renderShare,
       open() { say(''); SH.openModal('accountModal'); }
     };
 
@@ -1610,6 +1829,7 @@
         const logs = await F.getDocs(logsCol(u));
         const batch = F.writeBatch(db);
         logs.docs.forEach((d) => batch.delete(d.ref));
+        if (SH.state.shareId) { try { await F.deleteDoc(shareRef(SH.state.shareId)); } catch (e) {} }
         batch.delete(userDoc(u));
         await batch.commit();
         clearSynced(u);
@@ -1623,7 +1843,7 @@
     A.getRedirectResult(auth).then((r) => { if (r) asked = true; }).catch((e) => { say(nice(e)); SH.openModal('accountModal'); });
 
     A.onAuthStateChanged(auth, async (u) => {
-      user = u; ready = false; pushed = new Map(); lastProfile = '';
+      user = u; ready = false; pushed = new Map(); lastProfile = ''; lastShare = '';
       paint();
       if (!u) return;
       try {
