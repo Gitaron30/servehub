@@ -692,6 +692,7 @@
   let currentTab = 'discover';
   function switchTab(tab) {
     currentTab = tab;
+    try { history.replaceState(null, '', '#' + tab); } catch (e) {}
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === 'tab-' + tab));
     $('discoverFilters').style.display = tab === 'discover' ? '' : 'none';
@@ -1433,6 +1434,15 @@
     const logsCol = (u) => F.collection(db, 'users', u.uid, 'logs');
     const profileOf = (S) => ({ saved: S.saved || [], customPlaces: S.customPlaces || [], activeShift: S.activeShift || null, goal: S.goal || null, profileName: S.profileName || '', updatedAt: Date.now() });
     const clean = (o) => JSON.parse(JSON.stringify(o));
+    // What this device last confirmed is in the account. Lets us tell
+    // "deleted on another device" apart from "added here, not sent yet".
+    const syncKey = (u) => 'servehub_synced_' + u.uid;
+    function getSynced(u) { try { return JSON.parse(localStorage.getItem(syncKey(u))); } catch (e) { return null; } }
+    function setSynced(u, S) {
+      try { localStorage.setItem(syncKey(u), JSON.stringify({ logs: (S.logs || []).map((l) => l.id), saved: S.saved || [], places: (S.customPlaces || []).map((p) => p.id) })); } catch (e) {}
+    }
+    function clearSynced(u) { try { localStorage.removeItem(syncKey(u)); } catch (e) {} }
+    let lastProfile = '';
 
     function say(msg, id = 'acctMsg') { const m = $(id); if (m) m.textContent = msg; }
     function nice(e) {
@@ -1461,24 +1471,48 @@
 
     async function pull(u) {
       const [snap, logSnap] = await Promise.all([F.getDoc(userDoc(u)), F.getDocs(logsCol(u))]);
+      if (user !== u) return;
       const cloud = snap.exists() ? snap.data() : null;
       const cloudLogs = logSnap.docs.map((d) => d.data());
       pushed = new Map(cloudLogs.map((l) => [l.id, JSON.stringify(l)]));
+      const known = getSynced(u);
+      const kLogs = new Set(known ? known.logs : []), kSaved = new Set(known ? known.saved : []), kPlaces = new Set(known ? known.places : []);
       const local = SH.state;
       const merged = Object.assign({}, local);
+      // Cloud is the truth. Keep a local item only if it's new here (never synced).
+      const cloudIds = new Set(cloudLogs.map((l) => l.id));
       const byId = new Map();
-      cloudLogs.concat(local.logs || []).forEach((l) => byId.set(l.id, l));
+      cloudLogs.forEach((l) => byId.set(l.id, l));
+      (local.logs || []).forEach((l) => { if (!cloudIds.has(l.id) && !kLogs.has(l.id)) byId.set(l.id, l); });
       merged.logs = Array.from(byId.values());
-      merged.saved = Array.from(new Set([...(cloud ? cloud.saved || [] : []), ...(local.saved || [])]));
-      const places = new Map();
-      [...(cloud ? cloud.customPlaces || [] : []), ...(local.customPlaces || [])].forEach((p) => places.set(p.id, p));
-      merged.customPlaces = Array.from(places.values());
-      merged.activeShift = local.activeShift || (cloud && cloud.activeShift) || null;
-      if (cloud && cloud.goal) merged.goal = (local.goal && local.goal.enabled) ? local.goal : cloud.goal;
-      merged.profileName = local.profileName || (cloud && cloud.profileName) || '';
+      const cSaved = cloud ? cloud.saved || [] : [];
+      merged.saved = Array.from(new Set([...cSaved, ...(local.saved || []).filter((id) => !kSaved.has(id))]));
+      const cPlaces = cloud ? cloud.customPlaces || [] : [];
+      const cPlaceIds = new Set(cPlaces.map((p) => p.id));
+      merged.customPlaces = [...cPlaces, ...(local.customPlaces || []).filter((p) => !cPlaceIds.has(p.id) && !kPlaces.has(p.id))];
+      if (known && cloud) {
+        merged.activeShift = cloud.activeShift || null;
+        if (cloud.goal) merged.goal = cloud.goal;
+        merged.profileName = cloud.profileName || local.profileName || '';
+      } else {
+        merged.activeShift = local.activeShift || (cloud && cloud.activeShift) || null;
+        if (cloud && cloud.goal) merged.goal = (local.goal && local.goal.enabled) ? local.goal : cloud.goal;
+        merged.profileName = local.profileName || (cloud && cloud.profileName) || '';
+      }
+      if (cloud) { const p = Object.assign({}, cloud); delete p.updatedAt; lastProfile = JSON.stringify(p); }
       ready = true;
-      SH.replace(merged); // saves locally and schedules a push of anything new
+      SH.replace(merged); // saves locally and sends anything new
+      if (!(merged.logs.length > cloudLogs.length)) setSynced(u, merged);
     }
+
+    async function refresh() {
+      if (!user || !ready || pushing) return;
+      clearTimeout(timer);
+      await push();
+      if (user) await pull(user);
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh().catch(() => {}); });
+    window.addEventListener('focus', () => refresh().catch(() => {}));
 
     async function push() {
       if (!user || !ready) return;
@@ -1488,7 +1522,9 @@
       try {
         const S = SH.state;
         const batch = F.writeBatch(db);
-        batch.set(userDoc(u), clean(profileOf(S)));
+        let ops = 0;
+        const prof = clean(profileOf(S)); const profKey = (() => { const p = Object.assign({}, prof); delete p.updatedAt; return JSON.stringify(p); })();
+        if (profKey !== lastProfile) { batch.set(userDoc(u), prof); ops++; }
         const now = new Map();
         let big = false;
         (S.logs || []).forEach((l) => {
@@ -1496,11 +1532,11 @@
           if (row.photo && JSON.stringify(row).length > 900000) { row.photo = true; big = true; }
           const j = JSON.stringify(row);
           now.set(row.id, j);
-          if (pushed.get(row.id) !== j) batch.set(F.doc(db, 'users', u.uid, 'logs', row.id), row);
+          if (pushed.get(row.id) !== j) { batch.set(F.doc(db, 'users', u.uid, 'logs', row.id), row); ops++; }
         });
-        pushed.forEach((_, id) => { if (!now.has(id)) batch.delete(F.doc(db, 'users', u.uid, 'logs', id)); });
-        await batch.commit();
-        if (user === u) pushed = now;
+        pushed.forEach((_, id) => { if (!now.has(id)) { batch.delete(F.doc(db, 'users', u.uid, 'logs', id)); ops++; } });
+        if (ops) await batch.commit();
+        if (user === u) { pushed = now; lastProfile = profKey; setSynced(u, S); }
         say('Your hours are saved to your account.', 'acctSyncState');
         if (big) SH.toast('Saved \u2014 one photo was too big to keep in your account');
       } catch (e) {
@@ -1553,6 +1589,7 @@
 
     $('acctSignOutBtn').addEventListener('click', async () => {
       await push().catch(() => {});
+      if (user) clearSynced(user);
       await A.signOut(auth);
       SH.replace(SH.fresh());
       window.closeModal('accountModal');
@@ -1575,6 +1612,7 @@
         logs.docs.forEach((d) => batch.delete(d.ref));
         batch.delete(userDoc(u));
         await batch.commit();
+        clearSynced(u);
         await A.deleteUser(u);
         SH.replace(SH.fresh());
         window.closeModal('accountModal');
@@ -1585,7 +1623,7 @@
     A.getRedirectResult(auth).then((r) => { if (r) asked = true; }).catch((e) => { say(nice(e)); SH.openModal('accountModal'); });
 
     A.onAuthStateChanged(auth, async (u) => {
-      user = u; ready = false; pushed = new Map();
+      user = u; ready = false; pushed = new Map(); lastProfile = '';
       paint();
       if (!u) return;
       try {
